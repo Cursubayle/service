@@ -174,15 +174,5 @@ func (s *Server) PostLogin(ctx context.Context, request generated.PostLoginReque
 
 // PostRegister - заглушка
 func (s *Server) PostRegister(ctx context.Context, request generated.PostRegisterRequestObject) (generated.PostRegisterResponseObject, error) {
-	return generated.PostRegister500JSONResponse{
-		N5xxJSONResponse: generated.N5xxJSONResponse{
-			Body: struct {
-				Code      *int    `json:"code,omitempty"`
-				Message   string  `json:"message"`
-				RequestId *string `json:"request_id,omitempty"`
-			}{
-				Message: "Not implemented",
-			},
-		},
-	}, nil
+	return s.authHandler.PostRegister(ctx, request)
 }

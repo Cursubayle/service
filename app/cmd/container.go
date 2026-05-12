@@ -203,6 +203,7 @@ func (c *Container) GetAuthHandler() *authhandler.Handler {
 		c.authHandler = authhandler.NewHandler(
 			c.GetTokenService(),
 			c.logger,
+			c.GetRepository(),
 		)
 	}
 	return c.authHandler

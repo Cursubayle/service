@@ -10,15 +10,21 @@ import (
 	"github.com/timurzdev/mentorship-test-task/internal/service/token"
 )
 
+type userRepository interface {
+	CreateUser(ctx context.Context, user entity.User) (*entity.User, error)
+}
+
 type Handler struct {
 	tokenService *token.TokenService
 	logger       deps.Logger
+	userRepo     userRepository
 }
 
-func NewHandler(tokenService *token.TokenService, logger deps.Logger) *Handler {
+func NewHandler(tokenService *token.TokenService, logger deps.Logger, userRepo userRepository) *Handler {
 	return &Handler{
 		tokenService: tokenService,
 		logger:       logger,
+		userRepo:     userRepo,
 	}
 }
 
@@ -70,4 +76,37 @@ func (h *Handler) GetDummyLogin(ctx context.Context, request generated.GetDummyL
 	return generated.GetDummyLogin200JSONResponse{
 		Token: &tokenString,
 	}, nil
+}
+
+func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegisterRequestObject) (generated.PostRegisterResponseObject, error) {
+	if request.Body == nil || request.Body.Email == nil || request.Body.Password == nil || request.Body.UserType == nil {
+		return generated.PostRegister400Response{}, nil
+	}
+
+	user := entity.User{
+		ID:       uuid.New().String(),
+		Email:    string(*request.Body.Email),
+		Password: string(*request.Body.Password),
+		Role:     entity.Role(*request.Body.UserType),
+	}
+
+	_, err := h.userRepo.CreateUser(ctx, user)
+	if err != nil {
+		h.logger.Error(ctx, err)
+		return generated.PostRegister500JSONResponse{
+			N5xxJSONResponse: generated.N5xxJSONResponse{
+				Body: struct {
+					Code      *int    `json:"code,omitempty"`
+					Message   string  `json:"message"`
+					RequestId *string `json:"request_id,omitempty"`
+				}{
+					Message: "Internal server error",
+				},
+			},
+		}, nil
+	}
+
+	h.logger.Info(ctx, "user registered", "email", string(*request.Body.Email))
+
+	return generated.PostRegister200JSONResponse{}, nil
 }

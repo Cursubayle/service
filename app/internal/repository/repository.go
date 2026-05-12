@@ -2,9 +2,20 @@
 package repository
 
 import (
+	"context"
+	"fmt"
+
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
+	"github.com/timurzdev/mentorship-test-task/internal/entity"
 )
+
+type userRow struct {
+	ID       string `db:"id"`
+	Email    string `db:"email"`
+	Password string `db:"password"`
+	Role     string `db:"role"`
+}
 
 type Repository struct {
 	conn *sqlx.DB
@@ -17,4 +28,32 @@ func NewRepository(conn *sqlx.DB) *Repository {
 		// инициализируем querybuilder тут, чтобы каждый раз не писать PlaceholderFormat(sq.Dollar)
 		qb: sq.StatementBuilder.PlaceholderFormat(sq.Dollar),
 	}
+}
+
+func (r *Repository) CreateUser(ctx context.Context, user entity.User) (*entity.User, error) {
+	query, args, err := r.qb.
+		Insert("users").
+		SetMap(map[string]any{
+			"id":       user.ID,
+			"email":    user.Email,
+			"password": user.Password,
+			"role":     user.Role,
+		}).
+		Suffix("RETURNING *").
+		ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("error building query: %w", err)
+	}
+
+	var row userRow
+	if err = r.conn.GetContext(ctx, &row, query, args...); err != nil {
+		return nil, fmt.Errorf("error inserting user: %w", err)
+	}
+
+	return &entity.User{
+		ID:       row.ID,
+		Email:    row.Email,
+		Password: row.Password,
+		Role:     entity.Role(row.Role),
+	}, nil
 }
