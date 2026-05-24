@@ -2,6 +2,9 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/timurzdev/mentorship-test-task/internal/deps"
@@ -9,6 +12,16 @@ import (
 	"github.com/timurzdev/mentorship-test-task/internal/generated"
 	"github.com/timurzdev/mentorship-test-task/internal/service/token"
 )
+
+type postRegister400JSONResponse struct {
+	Message string `json:"message"`
+}
+
+func (r postRegister400JSONResponse) VisitPostRegisterResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusBadRequest)
+	return json.NewEncoder(w).Encode(r)
+}
 
 type userRepository interface {
 	CreateUser(ctx context.Context, user entity.User) (*entity.User, error)
@@ -93,6 +106,9 @@ func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegist
 	_, err := h.userRepo.CreateUser(ctx, user)
 	if err != nil {
 		h.logger.Error(ctx, err)
+		if errors.Is(err, entity.ErrorUserAlreadyExists) {
+			return postRegister400JSONResponse{Message: "user already exists"}, nil
+		}
 		return generated.PostRegister500JSONResponse{
 			N5xxJSONResponse: generated.N5xxJSONResponse{
 				Body: struct {

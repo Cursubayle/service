@@ -53,7 +53,9 @@ func (r *Repository) CreateUser(ctx context.Context, user entity.User) (*entity.
 		if errors.As(err, &pqErr) {
 			switch pqErr.Code {
 			case "23505": // такой айдишник уже существует
+				fmt.Println("uje est")
 				return nil, entity.ErrorUserAlreadyExists
+
 			default:
 				return nil, fmt.Errorf("database error: %w", err) //  остальные не придумал
 			}
