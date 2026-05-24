@@ -70,3 +70,23 @@ func (r *Repository) CreateUser(ctx context.Context, user entity.User) (*entity.
 		Role:     entity.Role(row.Role),
 	}, nil
 }
+
+func (r *Repository) GetUserByID(ctx context.Context, id string) (*entity.User, error) {
+	query, args, err := r.qb.Select("*").From("users").Where(sq.Eq{"id": id}).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("error building query: %w", err)
+	}
+
+	var row userRow
+	if err = r.conn.GetContext(ctx, &row, query, args...); err != nil {
+		return nil, fmt.Errorf("error getting user: %w", err)
+	}
+
+	return &entity.User{
+		ID:       row.ID,
+		Email:    row.Email,
+		Password: row.Password,
+		Role:     entity.Role(row.Role),
+	}, nil
+
+}
