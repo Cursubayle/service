@@ -126,3 +126,7 @@ func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegist
 
 	return generated.PostRegister200JSONResponse{}, nil
 }
+
+func (h *Handler) PostLogin(ctx context.Context, request generated.PostRegisterRequestObject) (generated.PostRegisterResponseObject, error) {
+	return
+}
