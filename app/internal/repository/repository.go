@@ -3,10 +3,12 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
 )
 
@@ -47,6 +49,15 @@ func (r *Repository) CreateUser(ctx context.Context, user entity.User) (*entity.
 
 	var row userRow
 	if err = r.conn.GetContext(ctx, &row, query, args...); err != nil {
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) {
+			switch pqErr.Code {
+			case "23505": // такой айдишник уже существует
+				return nil, entity.ErrorUserAlreadyExists
+			default:
+				return nil, fmt.Errorf("database error: %w", err) //  остальные не придумал
+			}
+		}
 		return nil, fmt.Errorf("error inserting user: %w", err)
 	}
 
