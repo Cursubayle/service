@@ -131,4 +131,20 @@ func (s *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequ
 	if request.Body == nil || request.Body.Password == nil || request.Body.Id == nil {
 		return generated.PostLogin400Response{}, nil
 	}
+
 }
+
+// есть функция для поиска юзера по айдишнику, остались последние 3 шага
+
+/*
+Валидация — проверить что request.Body, Id и Password не nil → вернуть PostLogin400Response{}
+
+Найти пользователя по ID — нужен метод GetUserByID в репозитории (его пока нет, надо будет добавить) → если не найден → PostLogin404Response{}
+
+Проверить пароль — сравнить хэш пароля из БД с переданным (скорее всего через bcrypt.CompareHashAndPassword) → если не совпадает → PostLogin400Response{}
+
+Выдать токен — h.tokenService.GenerateToken(userID, role) — та же логика что в GetDummyLogin, только роль берётся из найденного пользователя
+
+Вернуть токен → PostLogin200JSONResponse{Token: &tokenString}
+
+*/
