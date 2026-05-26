@@ -157,21 +157,9 @@ func (s *Server) PostHouseIdSubscribe(ctx context.Context, request generated.Pos
 	}, nil
 }
 
-// PostLogin - заглушка
 func (s *Server) PostLogin(ctx context.Context, request generated.PostLoginRequestObject) (generated.PostLoginResponseObject, error) {
-	return generated.PostLogin500JSONResponse{
-		N5xxJSONResponse: generated.N5xxJSONResponse{
-			Body: struct {
-				Code      *int    `json:"code,omitempty"`
-				Message   string  `json:"message"`
-				RequestId *string `json:"request_id,omitempty"`
-			}{
-				Message: "в работе",
-			},
-		},
-	}, nil
+	return s.authHandler.PostLogin(ctx, request)
 }
-
 func (s *Server) PostRegister(ctx context.Context, request generated.PostRegisterRequestObject) (generated.PostRegisterResponseObject, error) {
 	return s.authHandler.PostRegister(ctx, request)
 }

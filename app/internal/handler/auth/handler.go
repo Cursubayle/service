@@ -25,6 +25,7 @@ func (r postRegister400JSONResponse) VisitPostRegisterResponse(w http.ResponseWr
 
 type userRepository interface {
 	CreateUser(ctx context.Context, user entity.User) (*entity.User, error)
+	GetUserByID(ctx context.Context, id string) (*entity.User, error)
 }
 
 type Handler struct {
@@ -127,24 +128,40 @@ func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegist
 	return generated.PostRegister200JSONResponse{}, nil
 }
 
-func (s *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequestObject) (generated.PostLoginResponseObject, error) {
-	if request.Body == nil || request.Body.Password == nil || request.Body.Id == nil {
-		return generated.PostLogin400Response{}, nil
-	}
-
-}
-
-// есть функция для поиска юзера по айдишнику, остались последние 3 шага
-
 /*
-Валидация — проверить что request.Body, Id и Password не nil → вернуть PostLogin400Response{}
+func (h *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequestObject) (generated.PostLoginResponseObject, error) {
 
-Найти пользователя по ID — нужен метод GetUserByID в репозитории (его пока нет, надо будет добавить) → если не найден → PostLogin404Response{}
+		if request.Body == nil || request.Body.Password == nil || request.Body.Id == nil {
+			return generated.PostLogin400Response{}, nil
+		}
 
-Проверить пароль — сравнить хэш пароля из БД с переданным (скорее всего через bcrypt.CompareHashAndPassword) → если не совпадает → PostLogin400Response{}
+		user, err := h.userRepo.GetUserByID(ctx, string(*request.Body.Id))
+		if err != nil {
+			return generated.PostLogin404Response{}, nil
+		}
 
-Выдать токен — h.tokenService.GenerateToken(userID, role) — та же логика что в GetDummyLogin, только роль берётся из найденного пользователя
+		if user.Password != string(*request.Body.Password) {
+			return generated.PostLogin400Response{}, nil
+		}
 
-Вернуть токен → PostLogin200JSONResponse{Token: &tokenString}
+		tokenString, err := h.tokenService.GenerateToken(user.ID, user.Role)
+		if err != nil {
+			fmt.Println("generate token error")
+		}
 
+		return generated.PostLogin200JSONResponse{Token: &tokenString}, nil
+	}
 */
+func (h *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequestObject) (generated.PostLoginResponseObject, error) {
+	return generated.PostLogin500JSONResponse{
+		N5xxJSONResponse: generated.N5xxJSONResponse{
+			Body: struct {
+				Code      *int    `json:"code,omitempty"`
+				Message   string  `json:"message"`
+				RequestId *string `json:"request_id,omitempty"`
+			}{
+				Message: request.Body.Id.String(),
+			},
+		},
+	}, nil
+}
