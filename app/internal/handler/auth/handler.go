@@ -128,40 +128,48 @@ func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegist
 	return generated.PostRegister200JSONResponse{}, nil
 }
 
-/*
 func (h *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequestObject) (generated.PostLoginResponseObject, error) {
 
-		if request.Body == nil || request.Body.Password == nil || request.Body.Id == nil {
-			return generated.PostLogin400Response{}, nil
-		}
-
-		user, err := h.userRepo.GetUserByID(ctx, string(*request.Body.Id))
-		if err != nil {
-			return generated.PostLogin404Response{}, nil
-		}
-
-		if user.Password != string(*request.Body.Password) {
-			return generated.PostLogin400Response{}, nil
-		}
-
-		tokenString, err := h.tokenService.GenerateToken(user.ID, user.Role)
-		if err != nil {
-			fmt.Println("generate token error")
-		}
-
-		return generated.PostLogin200JSONResponse{Token: &tokenString}, nil
+	if request.Body == nil || request.Body.Password == nil || request.Body.Id == nil {
+		return generated.PostLogin400Response{}, nil
 	}
-*/
-func (h *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequestObject) (generated.PostLoginResponseObject, error) {
-	return generated.PostLogin500JSONResponse{
-		N5xxJSONResponse: generated.N5xxJSONResponse{
-			Body: struct {
-				Code      *int    `json:"code,omitempty"`
-				Message   string  `json:"message"`
-				RequestId *string `json:"request_id,omitempty"`
-			}{
-				Message: request.Body.Id.String(),
+
+	user, err := h.userRepo.GetUserByID(ctx, request.Body.Id.String())
+
+	switch {
+	case err != nil:
+		{
+			return generated.PostLogin404Response{
+				N404Response: generated.N404Response{
+					Body: struct {
+						Message string `json:"message"`
+					}{
+						Message: "user not found",
+					},
+				},
+			}, nil
+
+		}
+	case user.Password != string(*request.Body.Password):
+		{
+			return generated.PostLogin400Response{}, nil
+		}
+	}
+
+	tokenString, err := h.tokenService.GenerateToken(user.ID, user.Role)
+	if err != nil {
+		return generated.PostLogin500JSONResponse{
+			N5xxJSONResponse: generated.N5xxJSONResponse{
+				Body: struct {
+					Code      *int    `json:"code,omitempty"`
+					Message   string  `json:"message"`
+					RequestId *string `json:"request_id,omitempty"`
+				}{
+					Message: "Failed to generate token",
+				},
 			},
-		},
-	}, nil
+		}, nil
+	}
+
+	return generated.PostLogin200JSONResponse{Token: &tokenString}, nil
 }

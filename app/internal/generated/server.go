@@ -565,9 +565,24 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type N400Response struct {
+	Body struct {
+		// Message Описание ошибки
+		Message string `json:"message"`
+	}
 }
 
 type N401Response struct {
+	Body struct {
+		// Message Описание ошибки
+		Message string `json:"message"`
+	}
+}
+
+type N404Response struct {
+	Body struct {
+		// Message Описание ошибки
+		Message string `json:"message"`
+	}
 }
 
 type N5xxResponseHeaders struct {
@@ -854,6 +869,7 @@ func (response PostLogin400Response) VisitPostLoginResponse(w http.ResponseWrite
 }
 
 type PostLogin404Response struct {
+	N404Response
 }
 
 func (response PostLogin404Response) VisitPostLoginResponse(w http.ResponseWriter) error {
