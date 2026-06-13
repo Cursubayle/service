@@ -103,8 +103,12 @@ func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegist
 		Password: string(*request.Body.Password),
 		Role:     entity.Role(*request.Body.UserType),
 	}
+	userID, err := uuid.Parse(user.ID)
+	if err != nil {
+		return generated.PostRegister400Response{}, nil
+	}
 
-	_, err := h.userRepo.CreateUser(ctx, user)
+	_, err = h.userRepo.CreateUser(ctx, user)
 	if err != nil {
 		h.logger.Error(ctx, err)
 		if errors.Is(err, entity.ErrorUserAlreadyExists) {
@@ -125,7 +129,9 @@ func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegist
 
 	h.logger.Info(ctx, "user registered", "email", string(*request.Body.Email))
 
-	return generated.PostRegister200JSONResponse{}, nil
+	return generated.PostRegister200JSONResponse{
+		UserId: &userID,
+	}, nil
 }
 
 func (h *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequestObject) (generated.PostLoginResponseObject, error) {

@@ -229,3 +229,8 @@ func Test_CreateHouse_DuplicateAddress(t *testing.T) {
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, entity.ErrorCreatingHouse)
 }
+
+func Test_PostRegister(t *testing.T) {
+}
+
+func Test_PostLogin(t *testing.T) {}
