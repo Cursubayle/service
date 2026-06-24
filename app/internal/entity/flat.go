@@ -6,4 +6,5 @@ type Flat struct {
 	FlatNumber int
 	Price      int
 	Rooms      int
+	Status     Status
 }
