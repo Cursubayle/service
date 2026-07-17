@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
@@ -12,11 +14,11 @@ const (
 )
 
 type flatRow struct {
-	ID      int     `db:"id"`
-	HouseID int     `db:"house_id"`
-	Price   float64 `db:"price"`
-	Rooms   int     `db:"rooms"`
-	Status  string  `db:"status"`
+	ID      int           `db:"id"`
+	HouseID int           `db:"house_id"`
+	Price   float64       `db:"price"`
+	Rooms   int           `db:"rooms"`
+	Status  entity.Status `db:"status"`
 }
 
 func (r *Repository) CreateFlat(ctx context.Context, flat entity.Flat) (*entity.Flat, error) {
@@ -33,7 +35,6 @@ func (r *Repository) CreateFlat(ctx context.Context, flat entity.Flat) (*entity.
 	return res, err
 }
 
-
 func (r *Repository) CreateFlatTx(ctx context.Context, flat entity.Flat, tx *sqlx.Tx) (*entity.Flat, error) {
 	insertMap := map[string]any{
 		"house_id": flat.HouseID,
@@ -41,3 +42,34 @@ func (r *Repository) CreateFlatTx(ctx context.Context, flat entity.Flat, tx *sql
 		"rooms":    flat.Rooms,
 		"status":   flat.Status,
 	}
+	sqlStr, args, err := r.qb.
+		Insert(flatTable).
+		SetMap(insertMap).
+		Suffix("RETURNING *").
+		ToSql()
+
+	if err != nil {
+		return nil, fmt.Errorf("error building insert query: %w", err)
+	}
+
+	var row flatRow
+	err = tx.GetContext(ctx, &row, sqlStr, args...)
+	if err != nil {
+		return nil, errors.Join(entity.ErrorCreatingFlat, err)
+	}
+
+	_, err = tx.ExecContext(ctx, "UPDATE house SET updated_at = now() WHERE id = $1", flat.HouseID)
+	if err != nil {
+		return nil, fmt.Errorf("error updating house updated_at: %w", err)
+	}
+	result := &entity.Flat{
+		ID:      row.ID,
+		HouseID: row.HouseID,
+		Price:   row.Price,
+		Rooms:   row.Rooms,
+		Status:  row.Status,
+	}
+
+	return result, nil
+
+}

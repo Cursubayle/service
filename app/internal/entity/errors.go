@@ -6,4 +6,5 @@ var (
 	ErrorCreatingHouse     = errors.New("error creating house")
 	ErrorUserAlreadyExists = errors.New("user already exists")
 	ErrorUserNotFound      = errors.New("user not found")
+	ErrorCreatingFlat      = errors.New("error creating flat")
 )

@@ -143,6 +143,8 @@ type PostFlatCreateJSONBody struct {
 
 	// Rooms Количество комнат в квартире
 	Rooms *Rooms `json:"rooms,omitempty"`
+
+	Status *Status `json:"status,omitempty"`
 }
 
 // PostFlatUpdateJSONBody defines parameters for PostFlatUpdate.
