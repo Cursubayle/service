@@ -244,6 +244,7 @@ func Test_CreateFlat(t *testing.T) {
 		HouseID: createdHouse.ID,
 		Price:   5000000,
 		Rooms:   2,
+		Status:  entity.StatusCreated,
 	})
 	assert.NoError(t, err)
 	assert.Equal(t, entity.StatusCreated, createdFlat.Status)
