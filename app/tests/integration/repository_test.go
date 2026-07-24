@@ -9,6 +9,7 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/joho/godotenv"
@@ -91,8 +92,7 @@ func TestMain(m *testing.M) {
 
 // cleanupDatabase очищает таблицы перед каждым тестом
 func cleanupDatabase(t *testing.T) {
-	// Очищаем таблицу house (flats пока не существует в миграциях)
-	_, err := testDB.Exec("TRUNCATE TABLE house RESTART IDENTITY CASCADE")
+	_, err := testDB.Exec("TRUNCATE TABLE house,flat RESTART IDENTITY CASCADE")
 	if err != nil {
 		t.Fatalf("failed to cleanup database: %v", err)
 	}
@@ -228,6 +228,30 @@ func Test_CreateHouse_DuplicateAddress(t *testing.T) {
 	_, err = testRepo.CreateHouse(testCtx, duplicateHouse)
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, entity.ErrorCreatingHouse)
+}
+
+func Test_CreateFlat(t *testing.T) {
+	cleanupDatabase(t)
+	createdHouse, err := testRepo.CreateHouse(testCtx, entity.House{
+		Address:   "Тестовая улица, 1",
+		Year:      2020,
+		Developer: helpers.ToPtr("Тестовый застройщик"),
+	})
+
+	assert.NoError(t, err)
+
+	createdFlat, err := testRepo.CreateFlat(testCtx, entity.Flat{
+		HouseID: createdHouse.ID,
+		Price:   5000000,
+		Rooms:   2,
+	})
+	assert.NoError(t, err)
+	assert.Equal(t, entity.StatusCreated, createdFlat.Status)
+
+	var updatedAt time.Time
+	err = testDB.Get(&updatedAt, "SELECT updated_at FROM house WHERE id = $1", createdHouse.ID)
+	assert.NoError(t, err)
+	assert.True(t, updatedAt.After(createdHouse.UpdatedAt))
 }
 
 func Test_PostRegister(t *testing.T) {
