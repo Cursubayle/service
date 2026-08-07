@@ -2,9 +2,11 @@ package repository
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
 )
@@ -72,4 +74,33 @@ func (r *Repository) CreateFlatTx(ctx context.Context, flat entity.Flat, tx *sql
 
 	return result, nil
 
+}
+
+func (r *Repository) UpdateFlat(ctx context.Context, flat entity.Flat) (*entity.Flat, error) {
+	sqlStr, args, err := r.qb.
+		Update(flatTable).
+		Set("status", flat.Status).
+		Where(sq.Eq{"id": flat.ID}).
+		Suffix("RETURNING *").
+		ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("error building update query: %w", err)
+	}
+
+	var row flatRow
+	err = r.conn.GetContext(ctx, &row, sqlStr, args...)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, entity.ErrorFlatNotFound
+		}
+		return nil, errors.Join(entity.ErrorUpdatingFlat, err)
+	}
+
+	return &entity.Flat{
+		ID:      row.ID,
+		HouseID: row.HouseID,
+		Price:   row.Price,
+		Rooms:   row.Rooms,
+		Status:  row.Status,
+	}, nil
 }

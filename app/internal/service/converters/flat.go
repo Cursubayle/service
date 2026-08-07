@@ -19,6 +19,16 @@ func FlatFromGen(genReq generated.PostFlatCreateJSONBody) entity.Flat {
 	}
 }
 
+func FlatUpdateFromGen(genReq generated.PostFlatUpdateJSONBody) entity.Flat {
+	flat := entity.Flat{
+		ID: genReq.Id,
+	}
+	if genReq.Status != nil {
+		flat.Status = entity.Status(*genReq.Status)
+	}
+	return flat
+}
+
 func FlatToGen(f entity.Flat) generated.Flat {
 	return generated.Flat{
 		Id:      f.ID,
