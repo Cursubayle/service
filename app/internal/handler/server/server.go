@@ -105,19 +105,8 @@ func (s *Server) PostFlatCreate(ctx context.Context, request generated.PostFlatC
 	return s.flatHandler.CreateFlat(ctx, request)
 }
 
-// PostFlatUpdate - заглушка
 func (s *Server) PostFlatUpdate(ctx context.Context, request generated.PostFlatUpdateRequestObject) (generated.PostFlatUpdateResponseObject, error) {
-	return generated.PostFlatUpdate500JSONResponse{
-		N5xxJSONResponse: generated.N5xxJSONResponse{
-			Body: struct {
-				Code      *int    `json:"code,omitempty"`
-				Message   string  `json:"message"`
-				RequestId *string `json:"request_id,omitempty"`
-			}{
-				Message: "Not implemented",
-			},
-		},
-	}, nil
+	return s.flatHandler.UpdateFlat(ctx, request)
 }
 
 // GetHouseId - заглушка

@@ -255,7 +255,30 @@ func Test_CreateFlat(t *testing.T) {
 	assert.True(t, updatedAt.After(createdHouse.UpdatedAt))
 }
 
-func Test_PostRegister(t *testing.T) {
-}
+func Test_UpdateFlat(t *testing.T) {
+	cleanupDatabase(t)
+	createdHouse, err := testRepo.CreateHouse(testCtx, entity.House{
+		Address:   "Тестовая улица, 2",
+		Year:      2021,
+		Developer: helpers.ToPtr("Тестовый застройщик 2"),
+	})
 
-func Test_PostLogin(t *testing.T) {}
+	assert.NoError(t, err)
+
+	createdFlat, err := testRepo.CreateFlat(testCtx, entity.Flat{
+		HouseID: createdHouse.ID,
+		Price:   6000000,
+		Rooms:   3,
+		Status:  entity.StatusCreated,
+	})
+	assert.NoError(t, err)
+	assert.Equal(t, entity.StatusCreated, createdFlat.Status)
+
+	createdFlat.Status = entity.StatusApproved
+	updatedFlat, err := testRepo.UpdateFlat(testCtx, *createdFlat)
+	assert.NoError(t, err)
+	assert.Equal(t, entity.StatusApproved, updatedFlat.Status)
+	assert.Equal(t, createdHouse.ID, updatedFlat.HouseID)
+	assert.Equal(t, 6000000.0, updatedFlat.Price)
+	assert.Equal(t, 3, updatedFlat.Rooms)
+}
