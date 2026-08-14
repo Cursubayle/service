@@ -9,4 +9,5 @@ import (
 //go:generate mockgen -source=deps.go -destination=mock/deps.go -package=mock
 type repository interface {
 	CreateHouse(ctx context.Context, flat entity.House) (*entity.House, error)
+	GetFlatsByHouseID(ctx context.Context, houseID int, status *entity.Status) ([]entity.Flat, error)
 }

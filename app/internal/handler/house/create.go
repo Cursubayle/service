@@ -28,6 +28,11 @@ func NewHandler(
 	}
 }
 
+type RolesProvider interface {
+	GetRole(ctx context.Context) (entity.Role, error)
+	GetUserID(ctx context.Context) (string, error)
+}
+
 // CreateHouse обрабатывает создание дома с типизированными объектами
 func (h *Handler) CreateHouse(ctx context.Context, request generated.PostHouseCreateRequestObject) (generated.PostHouseCreateResponseObject, error) {
 	if request.Body == nil {

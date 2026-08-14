@@ -19,3 +19,12 @@ func NewUsecase(repo repository) *Usecase {
 func (u *Usecase) Handle(ctx context.Context, house entity.House) (*entity.House, error) {
 	return u.repo.CreateHouse(ctx, house)
 }
+
+func (u *Usecase) GetFlats(ctx context.Context, houseID int, role entity.Role) ([]entity.Flat, error) {
+	var status *entity.Status
+	if !role.IsModerator() {
+		approved := entity.StatusApproved
+		status = &approved
+	}
+	return u.repo.GetFlatsByHouseID(ctx, houseID, status)
+}

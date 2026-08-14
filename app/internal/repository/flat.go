@@ -104,3 +104,32 @@ func (r *Repository) UpdateFlat(ctx context.Context, flat entity.Flat) (*entity.
 		Status:  row.Status,
 	}, nil
 }
+
+func (r *Repository) GetFlatsByHouseID(ctx context.Context, houseID int, status *entity.Status) ([]entity.Flat, error) {
+	query := r.qb.Select("*").From(flatTable).Where(sq.Eq{"house_id": houseID})
+	if status != nil {
+		query = query.Where(sq.Eq{"status": *status})
+	}
+
+	sqlStr, args, err := query.ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("error building select query: %w", err)
+	}
+
+	var rows []flatRow
+	if err := r.conn.SelectContext(ctx, &rows, sqlStr, args...); err != nil {
+		return nil, fmt.Errorf("error getting flats: %w", err)
+	}
+
+	flats := make([]entity.Flat, 0, len(rows))
+	for _, row := range rows {
+		flats = append(flats, entity.Flat{
+			ID:      row.ID,
+			HouseID: row.HouseID,
+			Price:   row.Price,
+			Rooms:   row.Rooms,
+			Status:  row.Status,
+		})
+	}
+	return flats, nil
+}
