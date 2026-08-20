@@ -111,17 +111,7 @@ func (s *Server) PostFlatUpdate(ctx context.Context, request generated.PostFlatU
 
 // GetHouseId - заглушка
 func (s *Server) GetHouseId(ctx context.Context, request generated.GetHouseIdRequestObject) (generated.GetHouseIdResponseObject, error) {
-	return generated.GetHouseId500JSONResponse{
-		N5xxJSONResponse: generated.N5xxJSONResponse{
-			Body: struct {
-				Code      *int    `json:"code,omitempty"`
-				Message   string  `json:"message"`
-				RequestId *string `json:"request_id,omitempty"`
-			}{
-				Message: "Not implemented",
-			},
-		},
-	}, nil
+	return s.houseHandler.GetFlats(ctx, request)
 }
 
 // PostHouseIdSubscribe - заглушка

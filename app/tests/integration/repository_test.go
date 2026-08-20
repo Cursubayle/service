@@ -33,6 +33,16 @@ var (
 	testCtx       context.Context
 )
 
+type FixtureManager struct {
+	repo *repository.Repository
+}
+
+func NewFixtureManager(repo *repository.Repository) *FixtureManager {
+	return &FixtureManager{
+		repo: repo,
+	}
+}
+
 // TestMain запускается один раз для всего пакета тестов
 // ВАЖНО: Для запуска интеграционных тестов требуется Docker
 func TestMain(m *testing.M) {
@@ -281,4 +291,49 @@ func Test_UpdateFlat(t *testing.T) {
 	assert.Equal(t, createdHouse.ID, updatedFlat.HouseID)
 	assert.Equal(t, 6000000.0, updatedFlat.Price)
 	assert.Equal(t, 3, updatedFlat.Rooms)
+}
+
+func (fm *FixtureManager) SeedHouseWithFlats(ctx context.Context, house entity.House, flats []entity.Flat) (*entity.House, []entity.Flat, error) {
+	createdHouse, err := fm.repo.CreateHouse(ctx, house)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	created := make([]entity.Flat, 0, len(flats))
+	for _, f := range flats {
+		f.HouseID = createdHouse.ID
+		cf, err := fm.repo.CreateFlat(ctx, f)
+		if err != nil {
+			return nil, nil, err
+		}
+		created = append(created, *cf)
+	}
+	return createdHouse, created, nil
+}
+
+func Test_GetFlatsByHouseID(t *testing.T) {
+	cleanupDatabase(t)
+	fm := NewFixtureManager(testRepo)
+
+	createdHouse, _, err := fm.SeedHouseWithFlats(testCtx, entity.House{
+		Address:   "Тестовая улица, 3",
+		Year:      2022,
+		Developer: helpers.ToPtr("Тестовый застройщик 3"),
+	}, []entity.Flat{
+		{Price: 1000000, Rooms: 1, Status: entity.StatusCreated},
+		{Price: 2000000, Rooms: 2, Status: entity.StatusApproved},
+		{Price: 3000000, Rooms: 3, Status: entity.StatusDeclined},
+		{Price: 4000000, Rooms: 4, Status: entity.StatusOnModeration},
+	})
+	assert.NoError(t, err)
+
+	approved := entity.StatusApproved
+	clientFlats, err := testRepo.GetFlatsByHouseID(testCtx, createdHouse.ID, &approved)
+	assert.NoError(t, err)
+	assert.Len(t, clientFlats, 1)
+	assert.Equal(t, entity.StatusApproved, clientFlats[0].Status)
+
+	moderatorFlats, err := testRepo.GetFlatsByHouseID(testCtx, createdHouse.ID, nil)
+	assert.NoError(t, err)
+	assert.Len(t, moderatorFlats, 4)
 }

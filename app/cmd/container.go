@@ -204,6 +204,7 @@ func (c *Container) GetHouseHandler() *househandler.Handler {
 		c.houseHandler = househandler.NewHandler(
 			c.GetHouseUsecase(),
 			c.logger,
+			c.rolesProvider,
 		)
 	}
 	return c.houseHandler

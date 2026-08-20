@@ -14,23 +14,21 @@ import (
 )
 
 type Handler struct {
-	usecase *houseusecases.Usecase
-	logger  deps.Logger
+	usecase       *houseusecases.Usecase
+	logger        deps.Logger
+	rolesProvider deps.RolesProvider
 }
 
 func NewHandler(
 	usecase *houseusecases.Usecase,
 	logger deps.Logger,
+	rolesProvider deps.RolesProvider,
 ) *Handler {
 	return &Handler{
-		usecase: usecase,
-		logger:  logger,
+		usecase:       usecase,
+		logger:        logger,
+		rolesProvider: rolesProvider,
 	}
-}
-
-type RolesProvider interface {
-	GetRole(ctx context.Context) (entity.Role, error)
-	GetUserID(ctx context.Context) (string, error)
 }
 
 // CreateHouse обрабатывает создание дома с типизированными объектами
@@ -75,4 +73,45 @@ func (h *Handler) CreateHouse(ctx context.Context, request generated.PostHouseCr
 	h.logger.Info(ctx, fmt.Sprintf("house created with ID: %d", res.ID))
 
 	return generated.PostHouseCreate200JSONResponse(genResp), nil
+}
+
+func (h *Handler) GetFlats(ctx context.Context, request generated.GetHouseIdRequestObject) (generated.GetHouseIdResponseObject, error) {
+	role, err := h.rolesProvider.GetRole(ctx)
+	if err != nil {
+		h.logger.Error(ctx, err)
+		return generated.GetHouseId500JSONResponse{
+			N5xxJSONResponse: generated.N5xxJSONResponse{
+				Body: struct {
+					Code      *int    `json:"code,omitempty"`
+					Message   string  `json:"message"`
+					RequestId *string `json:"request_id,omitempty"`
+				}{
+					Message: "Internal server error",
+				},
+			},
+		}, nil
+	}
+
+	flats, err := h.usecase.GetFlats(ctx, request.Id, role)
+	if err != nil {
+		h.logger.Error(ctx, err)
+		return generated.GetHouseId500JSONResponse{
+			N5xxJSONResponse: generated.N5xxJSONResponse{
+				Body: struct {
+					Code      *int    `json:"code,omitempty"`
+					Message   string  `json:"message"`
+					RequestId *string `json:"request_id,omitempty"`
+				}{
+					Message: "Internal server error",
+				},
+			},
+		}, nil
+	}
+
+	genFlats := make([]generated.Flat, 0, len(flats))
+	for _, f := range flats {
+		genFlats = append(genFlats, converters.FlatToGen(f))
+	}
+
+	return generated.GetHouseId200JSONResponse{Flats: genFlats}, nil
 }
