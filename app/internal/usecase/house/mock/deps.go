@@ -55,3 +55,18 @@ func (mr *MockrepositoryMockRecorder) CreateHouse(ctx, flat any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateHouse", reflect.TypeOf((*Mockrepository)(nil).CreateHouse), ctx, flat)
 }
+
+// GetFlatsByHouseID mocks base method.
+func (m *Mockrepository) GetFlatsByHouseID(ctx context.Context, houseID int, status *entity.Status) ([]entity.Flat, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFlatsByHouseID", ctx, houseID, status)
+	ret0, _ := ret[0].([]entity.Flat)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetFlatsByHouseID indicates an expected call of GetFlatsByHouseID.
+func (mr *MockrepositoryMockRecorder) GetFlatsByHouseID(ctx, houseID, status any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFlatsByHouseID", reflect.TypeOf((*Mockrepository)(nil).GetFlatsByHouseID), ctx, houseID, status)
+}

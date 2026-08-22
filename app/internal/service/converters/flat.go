@@ -6,15 +6,10 @@ import (
 )
 
 func FlatFromGen(genReq generated.PostFlatCreateJSONBody) entity.Flat {
-	var rooms int
-	if genReq.Rooms != nil {
-		rooms = *genReq.Rooms
-	}
-
 	return entity.Flat{
 		HouseID: genReq.HouseId,
 		Price:   float64(genReq.Price),
-		Rooms:   rooms,
+		Rooms:   genReq.Rooms,
 		Status:  entity.StatusCreated,
 	}
 }

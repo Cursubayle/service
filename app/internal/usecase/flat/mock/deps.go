@@ -55,3 +55,18 @@ func (mr *MockrepositoryMockRecorder) CreateFlat(ctx, flat any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateFlat", reflect.TypeOf((*Mockrepository)(nil).CreateFlat), ctx, flat)
 }
+
+// UpdateFlat mocks base method.
+func (m *Mockrepository) UpdateFlat(ctx context.Context, flat entity.Flat) (*entity.Flat, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateFlat", ctx, flat)
+	ret0, _ := ret[0].(*entity.Flat)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateFlat indicates an expected call of UpdateFlat.
+func (mr *MockrepositoryMockRecorder) UpdateFlat(ctx, flat any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateFlat", reflect.TypeOf((*Mockrepository)(nil).UpdateFlat), ctx, flat)
+}

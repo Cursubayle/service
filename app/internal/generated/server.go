@@ -142,9 +142,7 @@ type PostFlatCreateJSONBody struct {
 	Price Price `json:"price"`
 
 	// Rooms Количество комнат в квартире
-	Rooms *Rooms `json:"rooms,omitempty"`
-
-	Status *Status `json:"status,omitempty"`
+	Rooms Rooms `json:"rooms"`
 }
 
 // PostFlatUpdateJSONBody defines parameters for PostFlatUpdate.
@@ -176,8 +174,8 @@ type PostHouseIdSubscribeJSONBody struct {
 
 // PostLoginJSONBody defines parameters for PostLogin.
 type PostLoginJSONBody struct {
-	// Id Идентификатор пользователя
-	Id *UserId `json:"id,omitempty"`
+	// Email Email пользователя
+	Email *Email `json:"email,omitempty"`
 
 	// Password Пароль пользователя
 	Password *Password `json:"password,omitempty"`
@@ -567,24 +565,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type N400Response struct {
-	Body struct {
-		// Message Описание ошибки
-		Message string `json:"message"`
-	}
 }
 
 type N401Response struct {
-	Body struct {
-		// Message Описание ошибки
-		Message string `json:"message"`
-	}
 }
 
 type N404Response struct {
-	Body struct {
-		// Message Описание ошибки
-		Message string `json:"message"`
-	}
 }
 
 type N5xxResponseHeaders struct {
@@ -704,6 +690,13 @@ type PostFlatUpdate401Response = N401Response
 
 func (response PostFlatUpdate401Response) VisitPostFlatUpdateResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type PostFlatUpdate404Response = N404Response
+
+func (response PostFlatUpdate404Response) VisitPostFlatUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
 	return nil
 }
 
@@ -871,7 +864,6 @@ func (response PostLogin400Response) VisitPostLoginResponse(w http.ResponseWrite
 }
 
 type PostLogin404Response struct {
-	N404Response
 }
 
 func (response PostLogin404Response) VisitPostLoginResponse(w http.ResponseWriter) error {

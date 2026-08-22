@@ -30,7 +30,7 @@ paths:
   /login:
     post:
       description: >-
-        Дополнительное задание. Процесс аутентификации путем передачи идентификатор+пароля пользователя и получения токена для дальнейшего прохождения авторизации
+        email и пароль пользователя передаются в теле запроса. Если пользователь найден, возвращается токен для дальнейшей авторизации. Если пользователь не найден, возвращается ошибка 404. Если данные невалидные, возвращается ошибка 400
       tags:
         - noAuth
       requestBody:
@@ -39,8 +39,8 @@ paths:
             schema:
               type: object
               properties:
-                id:
-                  $ref: '#/components/schemas/UserId'
+                email:
+                  $ref: '#/components/schemas/Email'
                 password:
                   $ref: '#/components/schemas/Password'
       responses:
