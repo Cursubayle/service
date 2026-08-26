@@ -7,6 +7,7 @@ package integration
 
 import (
 	"context"
+	"net/http/httptest"
 	"os"
 	"testing"
 	"time"
@@ -16,6 +17,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/timurzdev/mentorship-test-task/cmd"
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
+	"github.com/timurzdev/mentorship-test-task/internal/generated"
+	authhandler "github.com/timurzdev/mentorship-test-task/internal/handler/auth"
 	"github.com/timurzdev/mentorship-test-task/internal/repository"
 	"github.com/timurzdev/mentorship-test-task/internal/service/helpers"
 	"github.com/timurzdev/mentorship-test-task/migrations"
@@ -102,7 +105,7 @@ func TestMain(m *testing.M) {
 
 // cleanupDatabase очищает таблицы перед каждым тестом
 func cleanupDatabase(t *testing.T) {
-	_, err := testDB.Exec("TRUNCATE TABLE house,flat RESTART IDENTITY CASCADE")
+	_, err := testDB.Exec("TRUNCATE TABLE house,flat,users RESTART IDENTITY CASCADE")
 	if err != nil {
 		t.Fatalf("failed to cleanup database: %v", err)
 	}
@@ -336,4 +339,81 @@ func Test_GetFlatsByHouseID(t *testing.T) {
 	moderatorFlats, err := testRepo.GetFlatsByHouseID(testCtx, createdHouse.ID, nil)
 	assert.NoError(t, err)
 	assert.Len(t, moderatorFlats, 4)
+}
+
+func Test_RegisterAndLogin(t *testing.T) {
+	cleanupDatabase(t)
+	authHandler := authhandler.NewHandler(testContainer.GetTokenService(), testContainer.GetLogger(), testRepo)
+
+	email := "auth-test@example.com"
+	password := "secret123"
+
+	t.Run("happy path: register then login", func(t *testing.T) {
+		regResp, err := authHandler.PostRegister(testCtx, generated.PostRegisterRequestObject{
+			Body: &generated.PostRegisterJSONRequestBody{
+				Email:    helpers.ToPtr(generated.Email(email)),
+				Password: helpers.ToPtr(password),
+				UserType: helpers.ToPtr(generated.UserType(entity.RoleClient)),
+			},
+		})
+		assert.NoError(t, err)
+		okRegResp, ok := regResp.(generated.PostRegister200JSONResponse)
+		assert.True(t, ok)
+		assert.NotNil(t, okRegResp.UserId)
+
+		loginResp, err := authHandler.PostLogin(testCtx, generated.PostLoginRequestObject{
+			Body: &generated.PostLoginJSONRequestBody{
+				Email:    helpers.ToPtr(generated.Email(email)),
+				Password: helpers.ToPtr(password),
+			},
+		})
+		assert.NoError(t, err)
+		okLoginResp, ok := loginResp.(generated.PostLogin200JSONResponse)
+		assert.True(t, ok)
+		assert.NotNil(t, okLoginResp.Token)
+		assert.NotEmpty(t, *okLoginResp.Token)
+	})
+
+	t.Run("login with wrong password", func(t *testing.T) {
+		loginResp, err := authHandler.PostLogin(testCtx, generated.PostLoginRequestObject{
+			Body: &generated.PostLoginJSONRequestBody{
+				Email:    helpers.ToPtr(generated.Email(email)),
+				Password: helpers.ToPtr("wrong-password"),
+			},
+		})
+		assert.NoError(t, err)
+		_, ok := loginResp.(generated.PostLogin400Response)
+		assert.True(t, ok)
+	})
+
+	t.Run("login with unknown email", func(t *testing.T) {
+		loginResp, err := authHandler.PostLogin(testCtx, generated.PostLoginRequestObject{
+			Body: &generated.PostLoginJSONRequestBody{
+				Email:    helpers.ToPtr(generated.Email("unknown@example.com")),
+				Password: helpers.ToPtr(password),
+			},
+		})
+		assert.NoError(t, err)
+		_, ok := loginResp.(generated.PostLogin404Response)
+		assert.True(t, ok)
+	})
+
+	t.Run("register with already used email", func(t *testing.T) {
+		regResp, err := authHandler.PostRegister(testCtx, generated.PostRegisterRequestObject{
+			Body: &generated.PostRegisterJSONRequestBody{
+				Email:    helpers.ToPtr(generated.Email(email)),
+				Password: helpers.ToPtr("another-password"),
+				UserType: helpers.ToPtr(generated.UserType(entity.RoleClient)),
+			},
+		})
+		assert.NoError(t, err)
+
+		// Ответ на дубликат email собирается локальным неэкспортируемым типом
+		// в пакете auth, поэтому сюда его нельзя сравнить через type assertion —
+		// проверяем реальный HTTP-статус через Visit-метод интерфейса.
+		rec := httptest.NewRecorder()
+		err = regResp.VisitPostRegisterResponse(rec)
+		assert.NoError(t, err)
+		assert.Equal(t, 400, rec.Code)
+	})
 }

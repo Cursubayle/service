@@ -11,6 +11,7 @@ import (
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
 	"github.com/timurzdev/mentorship-test-task/internal/generated"
 	"github.com/timurzdev/mentorship-test-task/internal/service/token"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type postRegister400JSONResponse struct {
@@ -137,27 +138,19 @@ func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegist
 
 func (h *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequestObject) (generated.PostLoginResponseObject, error) {
 
-	if request.Body == nil || request.Body.Password == nil || request.Body.Id == nil {
+	if request.Body == nil || request.Body.Password == nil || request.Body.Email == nil {
 		return generated.PostLogin400Response{}, nil
 	}
 
-	user, err := h.userRepo.GetUserByID(ctx, request.Body.Id.String())
+	user, err := h.userRepo.GetUserByEmail(ctx, string(*request.Body.Email))
 
 	switch {
 	case err != nil:
 		{
-			return generated.PostLogin404Response{
-				N404Response: generated.N404Response{
-					Body: struct {
-						Message string `json:"message"`
-					}{
-						Message: "user not found",
-					},
-				},
-			}, nil
+			return generated.PostLogin404Response{}, nil
 
 		}
-	case user.Password != string(*request.Body.Password):
+	case bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(*request.Body.Password)) != nil:
 		{
 			return generated.PostLogin400Response{}, nil
 		}
