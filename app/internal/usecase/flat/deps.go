@@ -10,4 +10,6 @@ import (
 type repository interface {
 	CreateFlat(ctx context.Context, flat entity.Flat) (*entity.Flat, error)
 	UpdateFlat(ctx context.Context, flat entity.Flat) (*entity.Flat, error)
+	GetSubscriberEmails(ctx context.Context, houseID int) ([]string, error)
+	CreateNotification(ctx context.Context, email, message string) error
 }

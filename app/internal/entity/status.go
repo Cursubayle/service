@@ -7,6 +7,8 @@ const (
 	StatusApproved     Status = "approved"
 	StatusDeclined     Status = "declined"
 	StatusOnModeration Status = "on moderation"
+	StatusPending      Status = "pending"
+	StatusSent         Status = "sent"
 )
 
 // IsValid проверяет валидность статуса

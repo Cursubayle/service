@@ -31,6 +31,7 @@ func NewHandler(
 func (h *Handler) CreateFlat(ctx context.Context, request generated.PostFlatCreateRequestObject) (generated.PostFlatCreateResponseObject, error) {
 	// Здесь будет логика обработки запроса на создание квартиры
 	// Например, валидация данных, вызов usecase и формирование ответа
+
 	if request.Body == nil {
 		return generated.PostFlatCreate400Response{}, nil
 	}
