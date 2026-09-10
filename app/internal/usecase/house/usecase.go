@@ -28,3 +28,7 @@ func (u *Usecase) GetFlats(ctx context.Context, houseID int, role entity.Role) (
 	}
 	return u.repo.GetFlatsByHouseID(ctx, houseID, status)
 }
+
+func (u *Usecase) Subscribe(ctx context.Context, houseID int, email string) error {
+	return u.repo.CreateSubscription(ctx, houseID, email)
+}

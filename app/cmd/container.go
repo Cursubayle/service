@@ -20,9 +20,11 @@ import (
 	"github.com/timurzdev/mentorship-test-task/internal/service/token"
 	flatusecases "github.com/timurzdev/mentorship-test-task/internal/usecase/flat"
 	houseusecases "github.com/timurzdev/mentorship-test-task/internal/usecase/house"
+	notifierusecases "github.com/timurzdev/mentorship-test-task/internal/usecase/notifier"
 	"github.com/timurzdev/mentorship-test-task/migrations"
 	"github.com/timurzdev/mentorship-test-task/pkg/logger"
 	"github.com/timurzdev/mentorship-test-task/pkg/metrics"
+	"github.com/timurzdev/mentorship-test-task/pkg/sender"
 )
 
 // Container - единый контейнер всех зависимостей приложения
@@ -47,8 +49,9 @@ type Container struct {
 	repository *repository.Repository
 
 	// Use cases
-	houseUsecase *houseusecases.Usecase
-	flatUsecase  *flatusecases.Usecase
+	houseUsecase    *houseusecases.Usecase
+	flatUsecase     *flatusecases.Usecase
+	notifierUsecase *notifierusecases.Usecase
 
 	// Handlers
 	houseHandler *househandler.Handler
@@ -183,6 +186,13 @@ func (c *Container) GetHouseUsecase() *houseusecases.Usecase {
 		c.houseUsecase = houseusecases.NewUsecase(c.GetRepository())
 	}
 	return c.houseUsecase
+}
+
+func (c *Container) GetNotifierUsecase() *notifierusecases.Usecase {
+	if c.notifierUsecase == nil {
+		c.notifierUsecase = notifierusecases.NewUsecase(c.GetRepository(), sender.New())
+	}
+	return c.notifierUsecase
 }
 
 func (c *Container) GetTokenService() *token.TokenService {

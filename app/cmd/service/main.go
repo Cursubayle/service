@@ -58,6 +58,10 @@ func main() {
 		server.Run(ctx)
 	}()
 
+	// Запускаем воркер рассылки уведомлений в отдельной горутине
+	notifier := container.GetNotifierUsecase()
+	go notifier.Run(ctx)
+
 	// Настраиваем graceful shutdown
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
