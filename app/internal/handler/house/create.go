@@ -115,3 +115,31 @@ func (h *Handler) GetFlats(ctx context.Context, request generated.GetHouseIdRequ
 
 	return generated.GetHouseId200JSONResponse{Flats: genFlats}, nil
 }
+
+func (h *Handler) Subscribe(ctx context.Context, request generated.PostHouseIdSubscribeRequestObject) (generated.PostHouseIdSubscribeResponseObject, error) {
+	if request.Body == nil {
+		return generated.PostHouseIdSubscribe400Response{}, nil
+	}
+	err := h.usecase.Subscribe(ctx, request.Id, string(request.Body.Email))
+
+	if err != nil {
+		h.logger.Error(ctx, err)
+
+		if errors.Is(err, entity.ErrorSubscriptionAlreadyExists) {
+			return generated.PostHouseIdSubscribe400Response{}, nil
+		}
+		return generated.PostHouseIdSubscribe500JSONResponse{
+			N5xxJSONResponse: generated.N5xxJSONResponse{
+				Body: struct {
+					Code      *int    `json:"code,omitempty"`
+					Message   string  `json:"message"`
+					RequestId *string `json:"request_id,omitempty"`
+				}{
+					Message: "Internal server error",
+				},
+			},
+		}, nil
+	}
+
+	return generated.PostHouseIdSubscribe200Response{}, nil
+}
