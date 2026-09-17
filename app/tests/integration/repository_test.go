@@ -105,7 +105,7 @@ func TestMain(m *testing.M) {
 
 // cleanupDatabase очищает таблицы перед каждым тестом
 func cleanupDatabase(t *testing.T) {
-	_, err := testDB.Exec("TRUNCATE TABLE house,flat,users RESTART IDENTITY CASCADE")
+	_, err := testDB.Exec("TRUNCATE TABLE house,flat,users,subscriptions,notification_outbox RESTART IDENTITY CASCADE")
 	if err != nil {
 		t.Fatalf("failed to cleanup database: %v", err)
 	}
@@ -416,4 +416,34 @@ func Test_RegisterAndLogin(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, 400, rec.Code)
 	})
+}
+
+func Test_Subscription(t *testing.T) {
+	cleanupDatabase(t)
+
+	houseA, err := testRepo.CreateHouse(testCtx, entity.House{
+		Address: "House A, 1",
+		Year:    2020,
+	})
+	assert.NoError(t, err)
+
+	err = testRepo.CreateSubscription(testCtx, houseA.ID, "user@gmail.com")
+	assert.NoError(t, err)
+	err = testRepo.CreateSubscription(testCtx, houseA.ID, "user@gmail.com")
+	assert.Error(t, err)
+	assert.ErrorIs(t, err, entity.ErrorSubscriptionAlreadyExists)
+
+	houseB, err := testRepo.CreateHouse(testCtx, entity.House{
+		Address: "House B, 2",
+		Year:    2021,
+	})
+	assert.NoError(t, err)
+
+	// тот же email, но другой дом - конфликта быть не должно
+	err = testRepo.CreateSubscription(testCtx, houseB.ID, "user@gmail.com")
+	assert.NoError(t, err)
+
+	// подписка на несуществующий house_id - ошибка нарушения foreign key
+	err = testRepo.CreateSubscription(testCtx, 999999, "ghost@gmail.com")
+	assert.Error(t, err)
 }

@@ -10,7 +10,7 @@ import (
 
 type NotificationRow struct {
 	ID      int    `db:"id"`
-	Email   string `db:"mail"`
+	Email   string `db:"email"`
 	Message string `db:"message"`
 }
 
@@ -18,15 +18,15 @@ func (r *Repository) GetPendingNotifications(ctx context.Context) ([]entity.Noti
 	sqlStr, args, err := r.qb.
 		Select("id", "email", "message").
 		From("notification_outbox").
-		Where(sq.Eq{"status:": "pending"}).
+		Where(sq.Eq{"status": "pending"}).
 		ToSql()
 	if err != nil {
-		return nil, fmt.Errorf("error building query")
+		return nil, fmt.Errorf("error building query: %w", err)
 	}
 
 	var rows []NotificationRow
 	if err := r.conn.SelectContext(ctx, &rows, sqlStr, args...); err != nil {
-		return nil, fmt.Errorf("error getting pending notification")
+		return nil, fmt.Errorf("error getting pending notification: %w", err)
 	}
 	notifications := make([]entity.Notification, 0, len(rows))
 	for _, row := range rows {
@@ -46,11 +46,11 @@ func (r *Repository) MarkNotificationSent(ctx context.Context, id int) error {
 		Where(sq.Eq{"id": id}).
 		ToSql()
 	if err != nil {
-		return fmt.Errorf("error building update")
+		return fmt.Errorf("error building update: %w", err)
 	}
 
 	if _, err := r.conn.ExecContext(ctx, sqlStr, args...); err != nil {
-		return fmt.Errorf("error marking notification")
+		return fmt.Errorf("error marking notification: %w", err)
 	}
 	return nil
 }
