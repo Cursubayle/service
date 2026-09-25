@@ -5,28 +5,38 @@ import (
 	"sync"
 	"time"
 
+	"github.com/timurzdev/mentorship-test-task/internal/deps"
 	"github.com/timurzdev/mentorship-test-task/pkg/sender"
 )
 
 type Usecase struct {
 	repo   repository
 	sender *sender.Sender
+	logger deps.Logger
 }
 
-func NewUsecase(repo repository, sender *sender.Sender) *Usecase {
+func NewUsecase(repo repository, sender *sender.Sender, logger deps.Logger) *Usecase {
 	return &Usecase{
 		repo:   repo,
 		sender: sender,
+		logger: logger,
 	}
 }
 
-// SendPendingNotifications читает из notification_outbox все уведомления
-// со статусом pending и пытается отправить каждое через Sender.
-// Успешно отправленные помечаются как sent; неудачные остаются pending
-// и будут повторно обработаны при следующем вызове.
+// claimBatchSize - сколько уведомлений забирает в работу один вызов
+// SendPendingNotifications. Ограничение нужно, чтобы не вычитывать
+// неограниченное число pending-строк за раз.
+const claimBatchSize = 50
+
+// SendPendingNotifications забирает из notification_outbox до claimBatchSize
+// уведомлений со статусом pending (сразу помечая их processing, чтобы другие
+// инстансы воркера их не забрали повторно) и пытается отправить каждое через
+// Sender. Успешно отправленные помечаются как sent; неудачные возвращаются
+// обратно в pending и будут повторно обработаны при следующем вызове.
 func (u *Usecase) SendPendingNotifications(ctx context.Context) error {
-	notifications, err := u.repo.GetPendingNotifications(ctx)
+	notifications, err := u.repo.ClaimPendingNotifications(ctx, claimBatchSize)
 	if err != nil {
+		u.logger.Error(ctx, err)
 		return err
 	}
 	var wg sync.WaitGroup
@@ -35,12 +45,12 @@ func (u *Usecase) SendPendingNotifications(ctx context.Context) error {
 		go func() {
 			defer wg.Done()
 			if err := u.sender.SendEmail(ctx, n.Email, n.Message); err != nil {
+				u.logger.Info(ctx, "failed to send notification, will retry", "notification_id", n.ID, "error", err.Error())
+				u.repo.MarkNotificationPending(ctx, n.ID)
 				return
 			}
 			u.repo.MarkNotificationSent(ctx, n.ID)
-
 		}()
-
 	}
 	wg.Wait()
 	return nil

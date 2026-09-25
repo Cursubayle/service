@@ -34,6 +34,10 @@ func NewRepository(conn *sqlx.DB) *Repository {
 	}
 }
 
+func (r *Repository) WithTx(ctx context.Context, fn func(tx *sqlx.Tx) error) error {
+	return sqlxTransaction(ctx, r.conn, fn)
+}
+
 /*
 createUser создает нового пользователя в базе данных. Он принимает контекст и структуру User, хеширует пароль и сохраняет данные в таблице users.
 Если пользователь с таким ID уже существует, возвращается ошибка ErrorUserAlreadyExists.

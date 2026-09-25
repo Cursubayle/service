@@ -8,6 +8,7 @@ import (
 
 //go:generate mockgen -source=deps.go -destination=mock/deps.go -package=mock
 type repository interface {
-	GetPendingNotifications(ctx context.Context) ([]entity.Notification, error)
+	ClaimPendingNotifications(ctx context.Context, limit int) ([]entity.Notification, error)
 	MarkNotificationSent(ctx context.Context, id int) error
+	MarkNotificationPending(ctx context.Context, id int) error
 }

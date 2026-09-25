@@ -126,7 +126,7 @@ func Test_NotifierSendPendingNotifications_MarksAsSent(t *testing.T) {
 	err := testRepo.CreateNotification(testCtx, "worker-test@gmail.com", "test message")
 	assert.NoError(t, err)
 
-	notifierUsecase := notifierusecases.NewUsecase(testRepo, sender.New())
+	notifierUsecase := notifierusecases.NewUsecase(testRepo, sender.New(), testContainer.GetLogger())
 
 	const maxAttempts = 10
 	sent := false

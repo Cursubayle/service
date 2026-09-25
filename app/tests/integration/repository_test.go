@@ -49,6 +49,14 @@ func NewFixtureManager(repo *repository.Repository) *FixtureManager {
 // TestMain запускается один раз для всего пакета тестов
 // ВАЖНО: Для запуска интеграционных тестов требуется Docker
 func TestMain(m *testing.M) {
+	// os.Exit обрывает процесс немедленно, минуя все defer, зарегистрированные
+	// в этой функции - поэтому вся подготовка и defer-очистка вынесены в run,
+	// а os.Exit вызывается уже после того, как run полностью отработала и все
+	// её defer успели выполниться при обычном return.
+	os.Exit(run(m))
+}
+
+func run(m *testing.M) int {
 	// Загружаем переменные окружения
 	godotenv.Load(envFilePath)
 
@@ -97,10 +105,7 @@ func TestMain(m *testing.M) {
 	testRepo = repository.NewRepository(conn)
 
 	// Запускаем тесты
-	code := m.Run()
-
-	// Завершаем с кодом возврата от тестов
-	os.Exit(code)
+	return m.Run()
 }
 
 // cleanupDatabase очищает таблицы перед каждым тестом

@@ -6,56 +6,71 @@ import (
 
 	"errors"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
 )
 
 type txFunc func(tx *sqlx.Tx) error
 
-// Обертка для транзакций, txFunc - это функция внутри которой должны быть вызовы атомарных методов репозитория
 func sqlxTransaction(ctx context.Context, db *sqlx.DB, f txFunc) (txErr error) {
 	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("error creating transaction: %w", err)
 	}
-
 	defer func() {
-		rollbackFunc := func() error {
-			if rbErr := tx.Rollback(); rbErr != nil {
-				return errors.Join(txErr, fmt.Errorf("rollback failed: %w", rbErr))
-			}
-			return nil
-		}
-
-		var panicErr error
 		if r := recover(); r != nil {
-			panicErr = fmt.Errorf("panic in txFunc: %v", r)
-			txErr = errors.Join(txErr, panicErr)
+			tx.Rollback()
+			txErr = fmt.Errorf("panic in txFunc: %v", r)
 			return
 		}
 
 		if txErr != nil {
-			rbErr := rollbackFunc()
-			if rbErr != nil {
-				txErr = errors.Join(txErr, rbErr)
-				return
+			if rbErr := tx.Rollback(); rbErr != nil {
+				txErr = errors.Join(txErr, fmt.Errorf("rollback failed: %w", rbErr))
 			}
+			return
+		}
+
+		if err := tx.Commit(); err != nil {
+			txErr = fmt.Errorf("error committing transaction: %w", err)
 		}
 	}()
 
-	err = f(tx)
-	if err != nil {
-		txErr = tx.Rollback()
-		if txErr != nil {
-			return errors.Join(err, txErr)
-		}
-
+	if err := f(tx); err != nil {
 		return fmt.Errorf("error during transaction: %w", err)
 	}
 
-	txErr = tx.Commit()
-	if txErr != nil {
-		return fmt.Errorf("error committing transaction: %w", txErr)
+	return nil
+}
+
+func (r *Repository) GetSubscriberEmailsTx(ctx context.Context, tx *sqlx.Tx, houseID int) ([]string, error) {
+	sqlStr, args, err := r.qb.
+		Select("email").
+		From("subscriptions").
+		Where(sq.Eq{"house_id": houseID}).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("error building select query: %w", err)
 	}
 
+	var emails []string
+
+	if err := tx.SelectContext(ctx, &emails, sqlStr, args...); err != nil {
+		return nil, fmt.Errorf("error getting subscriber emails: %w", err)
+	}
+	return emails, nil
+}
+
+func (r *Repository) CreateNotificationTx(ctx context.Context, tx *sqlx.Tx, email, message string) error {
+	sqlStr, args, err := r.qb.
+		Insert("notification_outbox").
+		SetMap(map[string]any{"email": email, "message": message}).
+		ToSql()
+	if err != nil {
+		return fmt.Errorf("error building insert query: %w", err)
+	}
+
+	if _, err := tx.ExecContext(ctx, sqlStr, args...); err != nil {
+		return fmt.Errorf("error creating notification: %w", err)
+	}
 	return nil
 }

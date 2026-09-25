@@ -190,7 +190,7 @@ func (c *Container) GetHouseUsecase() *houseusecases.Usecase {
 
 func (c *Container) GetNotifierUsecase() *notifierusecases.Usecase {
 	if c.notifierUsecase == nil {
-		c.notifierUsecase = notifierusecases.NewUsecase(c.GetRepository(), sender.New())
+		c.notifierUsecase = notifierusecases.NewUsecase(c.GetRepository(), sender.New(), c.logger)
 	}
 	return c.notifierUsecase
 }

@@ -2,7 +2,6 @@ package entity
 
 import "time"
 
-// TODO: возможно стоит выделить отдульную сущность CreateHouse, чтобы явно указать валидацию
 type House struct {
 	ID        int
 	Address   string `validate:"required,min=5"`

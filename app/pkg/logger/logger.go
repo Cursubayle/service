@@ -46,24 +46,18 @@ func New() *Logger {
 	return &Logger{slog.New(&ctxHandler)}
 }
 
-func buildFields() fields {
-	m := make(map[string]string, 0)
-	return fields{f: m}
-}
-
 func (l *Logger) WithFields(ctx context.Context, f map[string]string) context.Context {
-	var t fields
+	parent, _ := ctx.Value(defaultTagName).(fields)
 
-	t, ok := ctx.Value(defaultTagName).(fields)
-	if !ok {
-		t = buildFields()
+	merged := make(map[string]string, len(parent.f)+len(f))
+	for k, v := range parent.f {
+		merged[k] = v // переписали старое
+	}
+	for k, v := range f {
+		merged[k] = v // добавили новое
 	}
 
-	for field, val := range f {
-		t.f[field] = val
-	}
-
-	return context.WithValue(ctx, defaultTagName, t)
+	return context.WithValue(ctx, defaultTagName, fields{f: merged})
 }
 
 func (l *Logger) Info(ctx context.Context, message string, args ...any) {

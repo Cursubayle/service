@@ -145,15 +145,23 @@ func (h *Handler) PostLogin(ctx context.Context, request generated.PostLoginRequ
 	user, err := h.userRepo.GetUserByEmail(ctx, string(*request.Body.Email))
 
 	switch {
+	case errors.Is(err, entity.ErrorUserNotFound):
+		return generated.PostLogin404Response{}, nil
 	case err != nil:
-		{
-			return generated.PostLogin404Response{}, nil
-
-		}
+		h.logger.Error(ctx, err)
+		return generated.PostLogin500JSONResponse{
+			N5xxJSONResponse: generated.N5xxJSONResponse{
+				Body: struct {
+					Code      *int    `json:"code,omitempty"`
+					Message   string  `json:"message"`
+					RequestId *string `json:"request_id,omitempty"`
+				}{
+					Message: "Internal server error",
+				},
+			},
+		}, nil
 	case bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(*request.Body.Password)) != nil:
-		{
-			return generated.PostLogin400Response{}, nil
-		}
+		return generated.PostLogin400Response{}, nil
 	}
 
 	tokenString, err := h.tokenService.GenerateToken(user.ID, user.Role)

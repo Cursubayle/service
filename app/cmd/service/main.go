@@ -58,9 +58,15 @@ func main() {
 		server.Run(ctx)
 	}()
 
-	// Запускаем воркер рассылки уведомлений в отдельной горутине
+	// Запускаем воркер рассылки уведомлений в отдельной горутине.
+	// notifierCtx отменяется явно при получении сигнала остановки, поэтому
+	// воркер узнаёт о необходимости завершиться (в отличие от исходного ctx,
+	// который никогда не отменяется).
+	notifierCtx, cancelNotifier := context.WithCancel(ctx)
+	defer cancelNotifier()
+
 	notifier := container.GetNotifierUsecase()
-	go notifier.Run(ctx)
+	go notifier.Run(notifierCtx)
 
 	// Настраиваем graceful shutdown
 	quit := make(chan os.Signal, 1)
@@ -68,6 +74,9 @@ func main() {
 	<-quit
 
 	log.Info(ctx, "shutting down server...")
+
+	// Останавливаем воркер рассылки уведомлений
+	cancelNotifier()
 
 	// Даем серверу время на завершение активных соединений
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

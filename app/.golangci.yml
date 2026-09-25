@@ -17,6 +17,7 @@ linters:
         log:
           files:
             - $all
+            - "!**/pkg/logger/**"
           deny:
             - pkg: log
             - pkg: log/slog
