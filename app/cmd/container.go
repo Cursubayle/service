@@ -131,13 +131,15 @@ func (c *Container) GetPostgresTestContainer() (*postgres.PostgresContainer, fun
 			postgres.WithDatabase(pgConfig.db),
 			postgres.WithUsername(pgConfig.user),
 			postgres.WithPassword(pgConfig.password),
+			// WithWaitStrategy заменяет стратегию ожидания при повторном вызове, а не
+			// добавляет к ней - поэтому обе стратегии нужно передавать одним вызовом,
+			// иначе реально работает только последняя из них.
 			testcontainers.WithWaitStrategy(
-				// Ждем сообщение о готовности базы данных (появляется дважды)
+				// Ждем сообщение о готовности базы данных (появляется дважды: Postgres
+				// перезапускает себя после инициализации при первом запуске)
 				wait.ForLog("database system is ready to accept connections").
 					WithOccurrence(2).
 					WithStartupTimeout(30*time.Second),
-			),
-			testcontainers.WithWaitStrategy(
 				// Ждем, когда порт станет доступен (важно для Mac/Windows)
 				wait.ForListeningPort("5432/tcp").
 					WithStartupTimeout(30*time.Second),
