@@ -44,8 +44,8 @@ func (u *Usecase) SendPendingNotifications(ctx context.Context) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := u.sender.SendEmail(ctx, n.Email, n.Message); err != nil {
-				u.logger.Info(ctx, "failed to send notification, will retry", "notification_id", n.ID, "error", err.Error())
+			if sendErr := u.sender.SendEmail(ctx, n.Email, n.Message); sendErr != nil {
+				u.logger.Info(ctx, "failed to send notification, will retry", "notification_id", n.ID, "error", sendErr.Error())
 				if pendingErr := u.repo.MarkNotificationPending(ctx, n.ID); pendingErr != nil {
 					u.logger.Error(ctx, pendingErr)
 				}

@@ -34,12 +34,12 @@ func sqlxTransaction(ctx context.Context, db *sqlx.DB, f txFunc) (txErr error) {
 			return
 		}
 
-		if err := tx.Commit(); err != nil {
+		if err = tx.Commit(); err != nil {
 			txErr = fmt.Errorf("error committing transaction: %w", err)
 		}
 	}()
 
-	if err := f(tx); err != nil {
+	if err = f(tx); err != nil {
 		return fmt.Errorf("error during transaction: %w", err)
 	}
 
@@ -57,7 +57,7 @@ func (r *Repository) GetSubscriberEmailsTx(ctx context.Context, tx *sqlx.Tx, hou
 
 	var emails []string
 
-	if err := tx.SelectContext(ctx, &emails, sqlStr, args...); err != nil {
+	if err = tx.SelectContext(ctx, &emails, sqlStr, args...); err != nil {
 		return nil, fmt.Errorf("error getting subscriber emails: %w", err)
 	}
 	return emails, nil
@@ -72,7 +72,7 @@ func (r *Repository) CreateNotificationTx(ctx context.Context, tx *sqlx.Tx, emai
 		return fmt.Errorf("error building insert query: %w", err)
 	}
 
-	if _, err := tx.ExecContext(ctx, sqlStr, args...); err != nil {
+	if _, err = tx.ExecContext(ctx, sqlStr, args...); err != nil {
 		return fmt.Errorf("error creating notification: %w", err)
 	}
 	return nil

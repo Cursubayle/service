@@ -38,8 +38,6 @@ jobs:
         working-directory: ./app
         args: --config=.golangci.yml --timeout=5m
         skip-cache: false
-        skip-pkg-cache: false
-        skip-build-cache: false
 
     - name: Build
       run: |
@@ -50,3 +48,8 @@ jobs:
       run: |
         cd ./app
         go test -v ./...
+
+    - name: Integration Test
+      run: |
+        cd ./app
+        go test -v --tags=integration ./tests/integration/...

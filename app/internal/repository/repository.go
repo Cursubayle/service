@@ -90,6 +90,10 @@ func (r *Repository) CreateUser(ctx context.Context, user entity.User) (*entity.
 
 func (r *Repository) GetUserByID(ctx context.Context, id string) (*entity.User, error) {
 	query, args, err := r.qb.Select("*").From("users").Where(sq.Eq{"id": id}).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("error building query: %w", err)
+	}
+
 	var row userRow
 	if err = r.conn.GetContext(ctx, &row, query, args...); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

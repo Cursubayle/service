@@ -34,7 +34,7 @@ func (u *Usecase) Handle(ctx context.Context, flat entity.Flat) (*entity.Flat, e
 
 		message := fmt.Sprintf("Появилась новая квартира (%d) в домe (%d)", res.ID, res.HouseID)
 		for _, email := range subs {
-			if err := u.repo.CreateNotificationTx(ctx, tx, email, message); err != nil {
+			if err = u.repo.CreateNotificationTx(ctx, tx, email, message); err != nil {
 				return fmt.Errorf("error creating notification: %w", err)
 			}
 		}
