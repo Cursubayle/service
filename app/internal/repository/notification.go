@@ -26,7 +26,7 @@ func (r *Repository) GetPendingNotifications(ctx context.Context) ([]entity.Noti
 	}
 
 	var rows []NotificationRow
-	if err := r.conn.SelectContext(ctx, &rows, sqlStr, args...); err != nil {
+	if err = r.conn.SelectContext(ctx, &rows, sqlStr, args...); err != nil {
 		return nil, fmt.Errorf("error getting pending notification: %w", err)
 	}
 	notifications := make([]entity.Notification, 0, len(rows))
@@ -64,7 +64,7 @@ func (r *Repository) ClaimPendingNotifications(ctx context.Context, limit int) (
 		}
 
 		var rows []NotificationRow
-		if err := tx.SelectContext(ctx, &rows, selectSQL, args...); err != nil {
+		if err = tx.SelectContext(ctx, &rows, selectSQL, args...); err != nil {
 			return fmt.Errorf("error selecting pending notifications: %w", err)
 		}
 		if len(rows) == 0 {
@@ -89,7 +89,7 @@ func (r *Repository) ClaimPendingNotifications(ctx context.Context, limit int) (
 		if err != nil {
 			return fmt.Errorf("error building update query: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, updateSQL, updateArgs...); err != nil {
+		if _, err = tx.ExecContext(ctx, updateSQL, updateArgs...); err != nil {
 			return fmt.Errorf("error claiming notifications: %w", err)
 		}
 		return nil
@@ -113,7 +113,7 @@ func (r *Repository) MarkNotificationPending(ctx context.Context, id int) error 
 		return fmt.Errorf("error building update: %w", err)
 	}
 
-	if _, err := r.conn.ExecContext(ctx, sqlStr, args...); err != nil {
+	if _, err = r.conn.ExecContext(ctx, sqlStr, args...); err != nil {
 		return fmt.Errorf("error marking notification pending: %w", err)
 	}
 	return nil
@@ -129,7 +129,7 @@ func (r *Repository) MarkNotificationSent(ctx context.Context, id int) error {
 		return fmt.Errorf("error building update: %w", err)
 	}
 
-	if _, err := r.conn.ExecContext(ctx, sqlStr, args...); err != nil {
+	if _, err = r.conn.ExecContext(ctx, sqlStr, args...); err != nil {
 		return fmt.Errorf("error marking notification: %w", err)
 	}
 	return nil

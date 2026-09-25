@@ -46,10 +46,14 @@ func (u *Usecase) SendPendingNotifications(ctx context.Context) error {
 			defer wg.Done()
 			if err := u.sender.SendEmail(ctx, n.Email, n.Message); err != nil {
 				u.logger.Info(ctx, "failed to send notification, will retry", "notification_id", n.ID, "error", err.Error())
-				u.repo.MarkNotificationPending(ctx, n.ID)
+				if pendingErr := u.repo.MarkNotificationPending(ctx, n.ID); pendingErr != nil {
+					u.logger.Error(ctx, pendingErr)
+				}
 				return
 			}
-			u.repo.MarkNotificationSent(ctx, n.ID)
+			if sentErr := u.repo.MarkNotificationSent(ctx, n.ID); sentErr != nil {
+				u.logger.Error(ctx, sentErr)
+			}
 		}()
 	}
 	wg.Wait()
@@ -65,7 +69,9 @@ func (u *Usecase) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			u.SendPendingNotifications(ctx)
+			// Ошибка уже залогирована внутри SendPendingNotifications, тут её
+			// намеренно игнорируем, чтобы не логировать дважды.
+			_ = u.SendPendingNotifications(ctx)
 		}
 	}
 }

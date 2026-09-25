@@ -117,7 +117,7 @@ func (r *Repository) GetFlatsByHouseID(ctx context.Context, houseID int, status 
 	}
 
 	var rows []flatRow
-	if err := r.conn.SelectContext(ctx, &rows, sqlStr, args...); err != nil {
+	if err = r.conn.SelectContext(ctx, &rows, sqlStr, args...); err != nil {
 		return nil, fmt.Errorf("error getting flats: %w", err)
 	}
 

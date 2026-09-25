@@ -19,8 +19,11 @@ func sqlxTransaction(ctx context.Context, db *sqlx.DB, f txFunc) (txErr error) {
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			tx.Rollback()
-			txErr = fmt.Errorf("panic in txFunc: %v", r)
+			panicErr := fmt.Errorf("panic in txFunc: %v", r)
+			if rbErr := tx.Rollback(); rbErr != nil {
+				panicErr = errors.Join(panicErr, fmt.Errorf("rollback failed: %w", rbErr))
+			}
+			txErr = panicErr
 			return
 		}
 
