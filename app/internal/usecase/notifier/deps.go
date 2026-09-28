@@ -11,4 +11,5 @@ type repository interface {
 	ClaimPendingNotifications(ctx context.Context, limit int) ([]entity.Notification, error)
 	MarkNotificationSent(ctx context.Context, id int) error
 	MarkNotificationPending(ctx context.Context, id int) error
+	RemarkLostNotifications(ctx context.Context) ([]entity.Notification, error)
 }

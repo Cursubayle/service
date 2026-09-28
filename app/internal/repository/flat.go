@@ -8,6 +8,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
 )
 
@@ -57,7 +58,14 @@ func (r *Repository) CreateFlatTx(ctx context.Context, flat entity.Flat, tx *sql
 	var row flatRow
 	err = tx.GetContext(ctx, &row, sqlStr, args...)
 	if err != nil {
-		return nil, errors.Join(entity.ErrorCreatingFlat, err)
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) {
+			switch pqErr.Code {
+			case "23503", "23514":
+				return nil, errors.Join(entity.ErrorCreatingFlat, err)
+			}
+		}
+		return nil, fmt.Errorf("error creating flat: %w", err)
 	}
 
 	_, err = tx.ExecContext(ctx, "UPDATE house SET updated_at = now() WHERE id = $1", flat.HouseID)
@@ -93,7 +101,14 @@ func (r *Repository) UpdateFlat(ctx context.Context, flat entity.Flat) (*entity.
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, entity.ErrorFlatNotFound
 		}
-		return nil, errors.Join(entity.ErrorUpdatingFlat, err)
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) {
+			switch pqErr.Code {
+			case "23514":
+				return nil, errors.Join(entity.ErrorUpdatingFlat, err)
+			}
+		}
+		return nil, fmt.Errorf("error updating flat: %w", err)
 	}
 
 	return &entity.Flat{

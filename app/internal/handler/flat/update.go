@@ -21,9 +21,11 @@ func (h *Handler) UpdateFlat(ctx context.Context, request generated.PostFlatUpda
 	res, err := h.usecase.Update(ctx, flat)
 	if err != nil {
 		h.logger.Error(ctx, err)
-		if errors.Is(err, entity.ErrorUpdatingFlat) {
+
+		if errors.Is(err, entity.ErrorFlatNotFound) || errors.Is(err, entity.ErrorUpdatingFlat) {
 			return generated.PostFlatUpdate400Response{}, nil
 		}
+
 		return generated.PostFlatUpdate500JSONResponse{
 			N5xxJSONResponse: generated.N5xxJSONResponse{
 				Body: struct {
@@ -36,6 +38,7 @@ func (h *Handler) UpdateFlat(ctx context.Context, request generated.PostFlatUpda
 			},
 		}, nil
 	}
+
 	genResp := converters.FlatToGen(*res)
 	return generated.PostFlatUpdate200JSONResponse(genResp), nil
 }

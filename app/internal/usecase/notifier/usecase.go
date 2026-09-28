@@ -23,16 +23,12 @@ func NewUsecase(repo repository, sender *sender.Sender, logger deps.Logger) *Use
 	}
 }
 
-// claimBatchSize - сколько уведомлений забирает в работу один вызов
-// SendPendingNotifications. Ограничение нужно, чтобы не вычитывать
-// неограниченное число pending-строк за раз.
 const claimBatchSize = 50
 
-// SendPendingNotifications забирает из notification_outbox до claimBatchSize
-// уведомлений со статусом pending (сразу помечая их processing, чтобы другие
-// инстансы воркера их не забрали повторно) и пытается отправить каждое через
-// Sender. Успешно отправленные помечаются как sent; неудачные возвращаются
-// обратно в pending и будут повторно обработаны при следующем вызове.
+const remarkInterval = 5 * time.Minute
+
+const statusUpdateTimeout = 5 * time.Second
+
 func (u *Usecase) SendPendingNotifications(ctx context.Context) error {
 	notifications, err := u.repo.ClaimPendingNotifications(ctx, claimBatchSize)
 	if err != nil {
@@ -46,12 +42,18 @@ func (u *Usecase) SendPendingNotifications(ctx context.Context) error {
 			defer wg.Done()
 			if sendErr := u.sender.SendEmail(ctx, n.Email, n.Message); sendErr != nil {
 				u.logger.Info(ctx, "failed to send notification, will retry", "notification_id", n.ID, "error", sendErr.Error())
-				if pendingErr := u.repo.MarkNotificationPending(ctx, n.ID); pendingErr != nil {
+
+				updateCtx, cancel := context.WithTimeout(context.Background(), statusUpdateTimeout)
+				defer cancel()
+				if pendingErr := u.repo.MarkNotificationPending(updateCtx, n.ID); pendingErr != nil {
 					u.logger.Error(ctx, pendingErr)
 				}
 				return
 			}
-			if sentErr := u.repo.MarkNotificationSent(ctx, n.ID); sentErr != nil {
+
+			updateCtx, cancel := context.WithTimeout(context.Background(), statusUpdateTimeout)
+			defer cancel()
+			if sentErr := u.repo.MarkNotificationSent(updateCtx, n.ID); sentErr != nil {
 				u.logger.Error(ctx, sentErr)
 			}
 		}()
@@ -60,18 +62,33 @@ func (u *Usecase) SendPendingNotifications(ctx context.Context) error {
 	return nil
 }
 
+func (u *Usecase) RemarkLostNotifications(ctx context.Context) error {
+	recovered, err := u.repo.RemarkLostNotifications(ctx)
+	if err != nil {
+		u.logger.Error(ctx, err)
+		return err
+	}
+	if len(recovered) > 0 {
+		u.logger.Info(ctx, "recovered lost notifications", "count", len(recovered))
+	}
+	return nil
+}
+
 func (u *Usecase) Run(ctx context.Context) {
-	ticker := time.NewTicker(5 * time.Second)
-	defer ticker.Stop()
+	sendTicker := time.NewTicker(5 * time.Second)
+	defer sendTicker.Stop()
+
+	remarkTicker := time.NewTicker(remarkInterval)
+	defer remarkTicker.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
-			// Ошибка уже залогирована внутри SendPendingNotifications, тут её
-			// намеренно игнорируем, чтобы не логировать дважды.
+		case <-sendTicker.C:
 			_ = u.SendPendingNotifications(ctx)
+		case <-remarkTicker.C:
+			_ = u.RemarkLostNotifications(ctx)
 		}
 	}
 }

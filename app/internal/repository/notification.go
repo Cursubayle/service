@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"time"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
@@ -10,9 +11,10 @@ import (
 )
 
 type NotificationRow struct {
-	ID      int    `db:"id"`
-	Email   string `db:"email"`
-	Message string `db:"message"`
+	ID        int       `db:"id"`
+	Email     string    `db:"email"`
+	Message   string    `db:"message"`
+	CreatedAt time.Time `db:"created_at"`
 }
 
 func (r *Repository) GetPendingNotifications(ctx context.Context) ([]entity.Notification, error) {
@@ -40,14 +42,6 @@ func (r *Repository) GetPendingNotifications(ctx context.Context) ([]entity.Noti
 	return notifications, nil
 }
 
-// ClaimPendingNotifications выбирает до limit уведомлений со статусом pending
-// и сразу помечает их как processing - внутри одной транзакции с
-// SELECT ... FOR UPDATE SKIP LOCKED. Это позволяет запускать несколько
-// инстансов воркера одновременно: каждый инстанс блокирует на время
-// транзакции только те строки, которые он читает, а SKIP LOCKED заставляет
-// остальных инстансов пропускать уже занятые строки вместо того чтобы
-// ждать снятия блокировки. Статус processing переживает коммит и остаётся
-// видимым остальным инстансам уже после того, как блокировка снята.
 func (r *Repository) ClaimPendingNotifications(ctx context.Context, limit int) ([]entity.Notification, error) {
 	var result []entity.Notification
 
@@ -100,9 +94,6 @@ func (r *Repository) ClaimPendingNotifications(ctx context.Context, limit int) (
 	return result, nil
 }
 
-// MarkNotificationPending возвращает уведомление обратно в статус pending -
-// используется, когда отправка (Sender.SendEmail) не удалась, чтобы
-// уведомление было повторно взято в обработку на следующем тике воркера.
 func (r *Repository) MarkNotificationPending(ctx context.Context, id int) error {
 	sqlStr, args, err := r.qb.
 		Update("notification_outbox").
@@ -133,4 +124,61 @@ func (r *Repository) MarkNotificationSent(ctx context.Context, id int) error {
 		return fmt.Errorf("error marking notification: %w", err)
 	}
 	return nil
+}
+
+const lostNotificationThreshold = 10 * time.Minute
+
+func (r *Repository) RemarkLostNotifications(ctx context.Context) ([]entity.Notification, error) {
+	var result []entity.Notification
+
+	err := r.WithTx(ctx, func(tx *sqlx.Tx) error {
+		cutoff := time.Now().Add(-lostNotificationThreshold)
+
+		selectSQL, args, err := r.qb.
+			Select("id", "email", "message", "created_at").
+			From("notification_outbox").
+			Where(sq.Eq{"status": "processing"}).
+			Where(sq.Lt{"created_at": cutoff}).
+			Suffix("FOR UPDATE SKIP LOCKED").
+			ToSql()
+		if err != nil {
+			return fmt.Errorf("error building select query: %w", err)
+		}
+
+		var rows []NotificationRow
+		if err = tx.SelectContext(ctx, &rows, selectSQL, args...); err != nil {
+			return fmt.Errorf("error selecting lost notifications: %w", err)
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+
+		ids := make([]int, 0, len(rows))
+		for _, row := range rows {
+			ids = append(ids, row.ID)
+			result = append(result, entity.Notification{
+				ID:        row.ID,
+				Email:     row.Email,
+				Message:   row.Message,
+				CreatedAt: row.CreatedAt,
+			})
+		}
+
+		updateSQL, updateArgs, err := r.qb.
+			Update("notification_outbox").
+			Set("status", "pending").
+			Where(sq.Eq{"id": ids}).
+			ToSql()
+		if err != nil {
+			return fmt.Errorf("error building update query: %w", err)
+		}
+		if _, err = tx.ExecContext(ctx, updateSQL, updateArgs...); err != nil {
+			return fmt.Errorf("error remarking lost notifications: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }

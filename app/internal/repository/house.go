@@ -8,6 +8,7 @@ import (
 	"errors"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
 )
 
@@ -24,7 +25,6 @@ type houseRow struct {
 	UpdatedAt time.Time `db:"updated_at"`
 }
 
-// действуем по простому правилу - экспортируемый метод - транзакция
 func (r *Repository) CreateHouse(ctx context.Context, house entity.House) (*entity.House, error) {
 	var res *entity.House
 	var err, txErr error
@@ -40,7 +40,6 @@ func (r *Repository) CreateHouse(ctx context.Context, house entity.House) (*enti
 	return res, nil
 }
 
-// неэкспортируемый файл - атомраная операция, которую мы можем поместить в любую транзакцию
 func (r *Repository) createHouseTx(ctx context.Context, house entity.House, tx *sqlx.Tx) (*entity.House, error) {
 	insertMap := map[string]any{
 		"address":    house.Address,
@@ -49,7 +48,6 @@ func (r *Repository) createHouseTx(ctx context.Context, house entity.House, tx *
 		"updated_at": time.Now(),
 	}
 
-	// проверка, т.к это необязательный параметр по условиям задачи
 	if house.Developer != nil {
 		insertMap["developer"] = *house.Developer
 	}
@@ -59,7 +57,6 @@ func (r *Repository) createHouseTx(ctx context.Context, house entity.House, tx *
 		SetMap(insertMap).
 		Suffix("RETURNING *").
 		ToSql()
-
 	if err != nil {
 		return nil, fmt.Errorf("error building query: %w", err)
 	}
@@ -67,7 +64,14 @@ func (r *Repository) createHouseTx(ctx context.Context, house entity.House, tx *
 	var row houseRow
 	err = tx.GetContext(ctx, &row, sql, args...)
 	if err != nil {
-		return nil, errors.Join(entity.ErrorCreatingHouse, err)
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) {
+			switch pqErr.Code {
+			case "23505":
+				return nil, errors.Join(entity.ErrorCreatingHouse, err)
+			}
+		}
+		return nil, fmt.Errorf("error creating house: %w", err)
 	}
 
 	result := &entity.House{
