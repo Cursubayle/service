@@ -27,7 +27,7 @@ func newContextHandler(h slog.Handler) contextHandler {
 func (h *contextHandler) Handle(ctx context.Context, r slog.Record) error {
 	t, _ := ctx.Value(defaultTagName).(fields)
 
-	attrs := make([]slog.Attr, len(t.f))
+	attrs := make([]slog.Attr, 0, len(t.f))
 	for name, value := range t.f {
 		attrs = append(attrs, slog.String(name, value))
 	}
