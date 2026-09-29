@@ -80,7 +80,10 @@ func newFromEnv() (*configuration, error) {
 	c.serverConfiguration = sc
 
 	// Загружаем JWT секрет
-	jwtSecret := getStringFromEnvOrDefault(envJWTSecret, "default-secret-key-change-me")
+	jwtSecret, err := getStringFromEnv(envJWTSecret)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get JWT secret: %w", err)
+	}
 	c.jwtSecret = jwtSecret
 
 	return c, nil
