@@ -120,6 +120,9 @@ func (h *Handler) Subscribe(ctx context.Context, request generated.PostHouseIdSu
 	if request.Body == nil {
 		return generated.PostHouseIdSubscribe400Response{}, nil
 	}
+	if err := validator.New().Var(string(request.Body.Email), "required,email"); err != nil {
+		return generated.PostHouseIdSubscribe400Response{}, nil
+	}
 	err := h.usecase.Subscribe(ctx, request.Id, string(request.Body.Email))
 
 	if err != nil {

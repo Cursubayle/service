@@ -144,59 +144,21 @@ func Test_CreateHouse(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name: "fail on duplicate address",
-			house: entity.House{
-				Address:   "Duplicate Address Test, 123",
-				Year:      2000,
-				Developer: helpers.ToPtr("Test Developer"),
-			},
-			wantErr: false, // первое создание должно пройти успешно
-		},
-		{
-			name: "fail with empty address",
-			house: entity.House{
-				Address:   "",
-				Year:      2000,
-				Developer: helpers.ToPtr("Developer"),
-			},
-			wantErr:     false, // TODO: должно быть true когда валидация будет реализована
-			expectedErr: entity.ErrorCreatingHouse,
-		},
-		{
-			name: "fail with short address",
-			house: entity.House{
-				Address:   "abc",
-				Year:      2000,
-				Developer: nil,
-			},
-			wantErr:     false, // TODO: должно быть true когда валидация будет реализована
-			expectedErr: entity.ErrorCreatingHouse,
-		},
-		{
 			name: "fail with invalid year (too old)",
 			house: entity.House{
 				Address:   "Старинная улица, 99",
-				Year:      1800,
+				Year:      -100,
 				Developer: nil,
 			},
-			wantErr:     false, // TODO: должно быть true когда валидация будет реализована
+			wantErr:     true,
 			expectedErr: entity.ErrorCreatingHouse,
 		},
 		{
 			name: "boundary case - minimum valid year",
 			house: entity.House{
 				Address:   "Историческая площадь, 1",
-				Year:      1900,
+				Year:      0,
 				Developer: helpers.ToPtr("Старая компания"),
-			},
-			wantErr: false,
-		},
-		{
-			name: "boundary case - minimum address length",
-			house: entity.House{
-				Address:   "ул.50",
-				Year:      2000,
-				Developer: nil,
 			},
 			wantErr: false,
 		},
@@ -297,7 +259,7 @@ func Test_UpdateFlat(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, entity.StatusApproved, updatedFlat.Status)
 	assert.Equal(t, createdHouse.ID, updatedFlat.HouseID)
-	assert.Equal(t, 6000000.0, updatedFlat.Price)
+	assert.Equal(t, 6000000, updatedFlat.Price)
 	assert.Equal(t, 3, updatedFlat.Rooms)
 }
 

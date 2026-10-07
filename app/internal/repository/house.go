@@ -67,7 +67,7 @@ func (r *Repository) createHouseTx(ctx context.Context, house entity.House, tx *
 		var pqErr *pq.Error
 		if errors.As(err, &pqErr) {
 			switch pqErr.Code {
-			case "23505":
+			case "23505", "23514":
 				return nil, errors.Join(entity.ErrorCreatingHouse, err)
 			}
 		}

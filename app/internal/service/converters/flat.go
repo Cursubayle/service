@@ -8,7 +8,7 @@ import (
 func FlatFromGen(genReq generated.PostFlatCreateJSONBody) entity.Flat {
 	return entity.Flat{
 		HouseID: genReq.HouseId,
-		Price:   float64(genReq.Price),
+		Price:   genReq.Price,
 		Rooms:   genReq.Rooms,
 		Status:  entity.StatusCreated,
 	}
@@ -28,7 +28,7 @@ func FlatToGen(f entity.Flat) generated.Flat {
 	return generated.Flat{
 		Id:      f.ID,
 		HouseId: f.HouseID,
-		Price:   generated.Price(f.Price),
+		Price:   f.Price,
 		Rooms:   f.Rooms,
 		Status:  generated.Status(f.Status),
 	}

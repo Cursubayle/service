@@ -19,7 +19,7 @@ const (
 type flatRow struct {
 	ID      int           `db:"id"`
 	HouseID int           `db:"house_id"`
-	Price   float64       `db:"price"`
+	Price   int           `db:"price"`
 	Rooms   int           `db:"rooms"`
 	Status  entity.Status `db:"status"`
 }
@@ -85,6 +85,10 @@ func (r *Repository) CreateFlatTx(ctx context.Context, flat entity.Flat, tx *sql
 }
 
 func (r *Repository) UpdateFlat(ctx context.Context, flat entity.Flat) (*entity.Flat, error) {
+	if flat.Status == "" {
+		return r.getFlatByID(ctx, flat.ID)
+	}
+
 	sqlStr, args, err := r.qb.
 		Update(flatTable).
 		Set("status", flat.Status).
@@ -109,6 +113,34 @@ func (r *Repository) UpdateFlat(ctx context.Context, flat entity.Flat) (*entity.
 			}
 		}
 		return nil, fmt.Errorf("error updating flat: %w", err)
+	}
+
+	return &entity.Flat{
+		ID:      row.ID,
+		HouseID: row.HouseID,
+		Price:   row.Price,
+		Rooms:   row.Rooms,
+		Status:  row.Status,
+	}, nil
+}
+
+func (r *Repository) getFlatByID(ctx context.Context, id int) (*entity.Flat, error) {
+	sqlStr, args, err := r.qb.
+		Select("*").
+		From(flatTable).
+		Where(sq.Eq{"id": id}).
+		ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("error building select query: %w", err)
+	}
+
+	var row flatRow
+	err = r.conn.GetContext(ctx, &row, sqlStr, args...)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, entity.ErrorFlatNotFound
+		}
+		return nil, fmt.Errorf("error getting flat: %w", err)
 	}
 
 	return &entity.Flat{

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
 	"github.com/timurzdev/mentorship-test-task/internal/deps"
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
@@ -96,6 +97,9 @@ func (h *Handler) GetDummyLogin(ctx context.Context, request generated.GetDummyL
 
 func (h *Handler) PostRegister(ctx context.Context, request generated.PostRegisterRequestObject) (generated.PostRegisterResponseObject, error) {
 	if request.Body == nil || request.Body.Email == nil || request.Body.Password == nil || request.Body.UserType == nil {
+		return generated.PostRegister400Response{}, nil
+	}
+	if err := validator.New().Var(string(*request.Body.Email), "required,email"); err != nil {
 		return generated.PostRegister400Response{}, nil
 	}
 

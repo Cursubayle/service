@@ -77,7 +77,7 @@ func (r *Repository) ClaimPendingNotifications(ctx context.Context, limit int) (
 
 		updateSQL, updateArgs, err := r.qb.
 			Update("notification_outbox").
-			Set("status", "processing").
+			Set("status", "processing").Set("updated_at", time.Now()).
 			Where(sq.Eq{"id": ids}).
 			ToSql()
 		if err != nil {
@@ -138,7 +138,7 @@ func (r *Repository) RemarkLostNotifications(ctx context.Context) ([]entity.Noti
 			Select("id", "email", "message", "created_at").
 			From("notification_outbox").
 			Where(sq.Eq{"status": "processing"}).
-			Where(sq.Lt{"created_at": cutoff}).
+			Where(sq.Lt{"updated_at": cutoff}).
 			Suffix("FOR UPDATE SKIP LOCKED").
 			ToSql()
 		if err != nil {
@@ -166,7 +166,7 @@ func (r *Repository) RemarkLostNotifications(ctx context.Context) ([]entity.Noti
 
 		updateSQL, updateArgs, err := r.qb.
 			Update("notification_outbox").
-			Set("status", "pending").
+			Set("status", "pending").Set("updated_at", time.Now()).
 			Where(sq.Eq{"id": ids}).
 			ToSql()
 		if err != nil {
