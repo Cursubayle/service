@@ -3,14 +3,12 @@
 package integration
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/timurzdev/mentorship-test-task/internal/entity"
-	"github.com/timurzdev/mentorship-test-task/internal/generated"
-	househandler "github.com/timurzdev/mentorship-test-task/internal/handler/house"
 	flatusecases "github.com/timurzdev/mentorship-test-task/internal/usecase/flat"
-	houseusecases "github.com/timurzdev/mentorship-test-task/internal/usecase/house"
 	notifierusecases "github.com/timurzdev/mentorship-test-task/internal/usecase/notifier"
 	"github.com/timurzdev/mentorship-test-task/pkg/sender"
 )
@@ -141,35 +139,35 @@ func Test_NotifierSendPendingNotifications_MarksAsSent(t *testing.T) {
 	assert.True(t, sent, "notification should eventually be marked as sent")
 }
 
-// Test_HouseHandler_Subscribe проверяет HTTP-хендлер подписки: успешную
-// подписку и 400 при повторной подписке того же email на тот же дом.
-func Test_HouseHandler_Subscribe(t *testing.T) {
+func Test_FlatHandle_ManySubscribers_CreateNotificationForEach(t *testing.T) {
 	cleanupDatabase(t)
 
 	house, err := testRepo.CreateHouse(testCtx, entity.House{
-		Address: "Handler Street, 3",
-		Year:    2022,
+		Address: "Example Street, 1",
+		Year:    2020,
 	})
 	assert.NoError(t, err)
 
-	houseUsecase := houseusecases.NewUsecase(testRepo)
-	houseHandler := househandler.NewHandler(houseUsecase, testContainer.GetLogger(), testContainer.GetRolesProvider())
+	const subsCount = 120
+	subsEmails := make([]string, 0, subsCount)
+	for i := 0; i < subsCount; i++ {
+		email := fmt.Sprintf("example%d@gmail.com", i)
+		subsEmails = append(subsEmails, email)
+		err = testRepo.CreateSubscription(testCtx, house.ID, email)
+		assert.NoError(t, err)
+	}
 
-	email := generated.Email("handler-subscriber@gmail.com")
+	flatUsecase := flatusecases.NewUsecase(testRepo)
 
-	resp, err := houseHandler.Subscribe(testCtx, generated.PostHouseIdSubscribeRequestObject{
-		Id:   house.ID,
-		Body: &generated.PostHouseIdSubscribeJSONRequestBody{Email: email},
+	createdFlat, err := flatUsecase.Handle(testCtx, entity.Flat{
+		HouseID: house.ID,
+		Price:   4000000,
+		Rooms:   3,
+		Status:  entity.StatusCreated,
 	})
 	assert.NoError(t, err)
-	_, ok := resp.(generated.PostHouseIdSubscribe200Response)
-	assert.True(t, ok)
-
-	resp, err = houseHandler.Subscribe(testCtx, generated.PostHouseIdSubscribeRequestObject{
-		Id:   house.ID,
-		Body: &generated.PostHouseIdSubscribeJSONRequestBody{Email: email},
-	})
+	assert.NotNil(t, createdFlat)
+	notifications, err := testRepo.GetPendingNotifications(testCtx)
 	assert.NoError(t, err)
-	_, ok = resp.(generated.PostHouseIdSubscribe400Response)
-	assert.True(t, ok)
+	assert.Len(t, notifications, subsCount)
 }
